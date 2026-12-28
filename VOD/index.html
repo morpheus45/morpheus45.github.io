@@ -18,8 +18,9 @@
       try { new Function("var o = {}; return o?.x;"); _moderne = true; } catch(e) {}
       if(!_moderne){
         if(_theme==='cosmos' || _theme==='nova' || _theme==='bobine' || _theme==='vertige' || _theme==='halo' || _theme==='halo2'){ try{ localStorage.removeItem('pf_theme'); }catch(e){} }
-      }else if(_theme==='halo2' && !_isTV && screen.width<=740 && screen.height>screen.width){
-        /* SINGULARITY sur un téléphone tenu droit = cette page-ci (singularity-tel.css) ;
+      }else if(!_isTV && screen.width<=740 && screen.height>screen.width){
+        /* Téléphone tenu droit : toujours cette page-ci, SINGULARITY téléphone (singularity-tel.css),
+           même si un thème TV a été choisi (il s'y afficherait en tout petit) ;
            même condition dans cosmos.html, sinon les deux pages se renverraient l'une à l'autre. */
       }else if(_theme==='nova' || _theme==='bobine' || _theme==='vertige' || _theme==='halo' || _theme==='halo2'){ location.replace('./' + _theme + '.html'); }
       else if(_theme==='cosmos' || (_theme===null && _isTV)){ location.replace('./cosmos.html'); }
