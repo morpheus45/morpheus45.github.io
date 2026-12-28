@@ -1,4 +1,8 @@
 #EXTM3U
+#EXTINF:-1 tvg-logo="https://image.tmdb.org/t/p/w600_and_h900_bestv2/xGWD6Fk3oREh7Wqhkc48oaKHSrn.jpg" group-title="FR - LATEST MOVIES",Jumanji : Bienvenue dans notre Monde - 2026 [HDCAM] [VOSTFR]
+http://flux.invalid/movie/u/p/1523535.mp4
+#EXTINF:-1 tvg-logo="https://image.tmdb.org/t/p/w600_and_h900_bestv2/z8qlHO94lYIsZ7EKS4FVe6TwsGo.jpg" group-title="FR - LATEST MOVIES",Fatherland - 2026 [VOSTFR]
+http://flux.invalid/movie/u/p/1523534.mp4
 #EXTINF:-1 tvg-logo="https://image.tmdb.org/t/p/w600_and_h900_bestv2/x9e7mQVShfZqsYRwy5kbwnMRvxH.jpg" group-title="FR - COMÉDIE",Mamie-sitting - 2025
 http://flux.invalid/movie/u/p/1523533.mp4
 #EXTINF:-1 tvg-logo="https://image.tmdb.org/t/p/w600_and_h900_bestv2/3jDPLGpt7rHqiObTWCejedi9bgw.jpg" group-title="FR - LATEST MOVIES",Hunger Games : Lever de soleil sur la moisson - 2026
