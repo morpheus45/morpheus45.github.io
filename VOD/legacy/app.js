@@ -1009,35 +1009,52 @@ function _idbPut(cle, valeur) {
   }));
 }
 const _xf = (d) => window.PF_XT ? window.PF_XT.fix(d) : d;
-async function fetchJsonCached(url) {
-  return _xf(await _fetchJsonCachedRaw(url));
+const _frais = (() => {
+  try {
+    const v = localStorage.getItem("pf_frais");
+    localStorage.removeItem("pf_frais");
+    return !!v;
+  } catch (e) {
+    return false;
+  }
+})();
+async function _catText(url) {
+  let c = null;
+  try {
+    c = await _idbGet(url);
+  } catch (e) {
+  }
+  if (c && !c.text) c = null;
+  const net = async () => {
+    const r = await fetch(url, c && c.etag ? { headers: { "If-None-Match": c.etag } } : {});
+    if (r.status !== 304 && !r.ok) throw new Error("HTTP " + r.status);
+    const text = r.status === 304 ? c.text : await r.text();
+    if (!/[}\]]\s*$/.test(text.slice(-20))) throw new Error("catalogue tronqué");
+    _idbPut(url, { etag: r.headers.get("ETag") || c && c.etag, text, at: Date.now() }).catch(() => {
+    });
+    return text;
+  };
+  if (c && !_frais && Date.now() - c.at < 864e5) {
+    setTimeout(() => net().catch(() => {
+    }), 1e4);
+    return c.text;
+  }
+  try {
+    return await net();
+  } catch (e) {
+    return c ? c.text : null;
+  }
 }
-async function _fetchJsonCachedRaw(url) {
-  let cache = null;
+const _enRoute = {};
+async function fetchJsonCached(url) {
+  const p = _enRoute[url] || _catText(url);
+  delete _enRoute[url];
   try {
-    cache = await _idbGet(url);
+    const t = await p;
+    return t ? JSON.parse(_xf(t)) : null;
   } catch (e) {
+    return null;
   }
-  const opts = { headers: {} };
-  if (cache && cache.etag) opts.headers["If-None-Match"] = cache.etag;
-  let r;
-  try {
-    r = await fetch(url, opts);
-  } catch (e) {
-    return cache ? cache.data : null;
-  }
-  if (r.status === 304 && cache) return cache.data;
-  if (!r.ok) return cache ? cache.data : null;
-  let data;
-  try {
-    data = await r.json();
-  } catch (e) {
-    return cache ? cache.data : null;
-  }
-  const etag = r.headers.get("ETag");
-  if (etag) _idbPut(url, { etag, data, at: Date.now() }).catch(() => {
-  });
-  return data;
 }
 async function fetchJson(url) {
   try {
@@ -3000,13 +3017,14 @@ function renderNetflixRows() {
     return section;
   }
   function _renderBatch() {
-    const end = Math.min(rowIdx + RBATCH, rowsArr.length);
+    const end = Math.min(rowIdx + RBATCH, rowsArr.length), poses = [];
     for (; rowIdx < end; rowIdx++) {
       const [catName, items] = rowsArr[rowIdx];
-      const row = grid.appendChild(_buildRow(catName, items));
-      const c = row.querySelector(".nrow-card"), s = c.parentNode;
-      s.scrollLeft = c.offsetLeft - s.offsetLeft - (s.clientWidth - c.offsetWidth) / 2;
+      poses.push(grid.appendChild(_buildRow(catName, items)).querySelector(".nrow-card"));
     }
+    poses.map((c) => [c.parentNode, c.offsetLeft - c.parentNode.offsetLeft - (c.parentNode.clientWidth - c.offsetWidth) / 2]).forEach(([strip, x]) => {
+      strip.scrollLeft = x;
+    });
     if (rowIdx < rowsArr.length) {
       requestAnimationFrame(_renderBatch);
     } else {
@@ -3016,7 +3034,6 @@ function renderNetflixRows() {
   _renderBatch();
 }
 function render() {
-  const col = filtered();
   const label = S.type === "vod" ? "Films" : S.type === "series" ? "Séries" : "TV en direct";
   const heroEl = $("hero");
   const novSect = $("nouveautesSection");
@@ -3024,7 +3041,7 @@ function render() {
     if (heroEl) heroEl.hidden = false;
     $("heroTitle").textContent = label;
     $("heroSubtitle").textContent = S.cat || "";
-    $("statCount").textContent = `${col.length} éléments`;
+    $("statCount").textContent = `${filtered().length} éléments`;
   } else {
     if (heroEl) heroEl.hidden = true;
     if (novSect) novSect.hidden = true;
@@ -4067,6 +4084,10 @@ async function boot() {
     });
   }
   if (window.PIPSILY_AUTH) {
+    const films = _enRoute["vod.json"] = _catText("vod.json");
+    ["series.json", "live.json"].forEach((u) => {
+      _enRoute[u] = films.then(() => _catText(u));
+    });
     let auth;
     try {
       auth = await window.PIPSILY_AUTH.authGate();
@@ -4144,6 +4165,10 @@ async function boot() {
     const date = $("lastUpdateDate");
     btn.disabled = true;
     btn.textContent = "⏳ Mise à jour…";
+    try {
+      localStorage.setItem("pf_frais", "1");
+    } catch (e) {
+    }
     if (date) date.textContent = "Actualisation en cours…";
     const isNativeApk = typeof window.AndroidBridge !== "undefined";
     if (isNativeApk) {
@@ -4313,14 +4338,9 @@ async function boot() {
     }
   }, true);
   getEpMap();
+  let _filmsVus = false;
   async function loadCatalog() {
-    const [vodJson, seriesJson, liveJson, epIndex] = await Promise.all([
-      fetchJsonBoot("vod.json"),
-      fetchJsonBoot("series.json"),
-      fetchJsonBoot("live.json"),
-      fetchJson("episodes_index.json")
-      // 4 Ko : rien à gagner à le mettre en cache
-    ]);
+    const vodJson = await fetchJsonBoot("vod.json");
     if (vodJson) {
       S.vod = appPolicyFilter(normalizeItems(extractArr(vodJson), "vod"));
     } else {
@@ -4329,6 +4349,14 @@ async function boot() {
         S.vod = appPolicyFilter(parseM3U(vodM3u, "vod"));
       }
     }
+    const pause = () => new Promise((res) => setTimeout(res, 60));
+    _catalogVersion++;
+    if (S.vod.length && S.type === "vod" && !sessionStorage.getItem("iptv_nav_ctx")) {
+      render();
+      _filmsVus = true;
+      await pause();
+    }
+    const seriesJson = await fetchJsonBoot("series.json");
     if (seriesJson) {
       S.series = appPolicyFilter(normalizeItems(extractArr(seriesJson), "series"));
     } else {
@@ -4337,6 +4365,8 @@ async function boot() {
         S.series = appPolicyFilter(parseM3U(seriesM3u, "series"));
       }
     }
+    await pause();
+    const liveJson = await fetchJsonBoot("live.json");
     if (liveJson) {
       const liveItems = extractArr(liveJson);
       S._liveRegionIdx = null;
@@ -4357,6 +4387,7 @@ async function boot() {
       if (S.live.length) S._liveRegionIdx = _buildLiveRegionIdx(S.live);
       if (window.PF_XT) S.country = PF_XT.getCountry(PF_XT.countries(S.live, _xCode));
     }
+    const epIndex = await fetchJson("episodes_index.json");
     const el = document.getElementById("lastUpdateDate");
     if (el) {
       if (epIndex == null ? void 0 : epIndex.generated) {
@@ -4393,8 +4424,11 @@ async function boot() {
       sessionStorage.removeItem("iptv_nav_ctx");
     }
   }
-  renderNouveautes();
-  render();
+  if (_filmsVus && S.type === "vod") renderPoursuivreRow();
+  else {
+    renderNouveautes();
+    render();
+  }
   if (!_catalogOk) {
     console.warn("[PIPSILY] catalogue vide au démarrage — auto-réparation réseau activée");
     let _healed = false;
