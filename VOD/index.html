@@ -74,6 +74,8 @@
         media="(device-width:1024px) and (device-height:1366px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)"
         href="./icons/splash/splash-2048x2732.png" />
   <link rel="stylesheet" href="styles.css?v=107" />
+  <!-- SINGULARITY sur téléphone (voir l'en-tête du fichier) -->
+  <link rel="stylesheet" href="singularity-tel.css?v=1" media="(max-width:740px)" />
   <script>
     /* Détection TV précoce — avant le 1er rendu, pour éviter tout flash */
     if(/AndroidTV|GoogleTV|SmartTV/i.test(navigator.userAgent) ||
@@ -124,9 +126,12 @@
         </div>
       </div>
       <div class="nav-row">
-        <button class="nav-btn active" data-type="vod">🎬 Films</button>
-        <button class="nav-btn"        data-type="series">📺 Séries</button>
-        <button class="nav-btn"        data-type="live">📡 TV</button>
+        <button class="nav-btn active" data-type="vod"><span class="em">🎬 </span>Films</button>
+        <button class="nav-btn"        data-type="series"><span class="em">📺 </span>Séries</button>
+        <button class="nav-btn"        data-type="live"><span class="em">📡 </span>TV</button>
+        <!-- Téléphone seulement : affichés par singularity-tel.css -->
+        <button class="dock-btn" id="dockAsk" type="button" hidden>Demander</button>
+        <button class="dock-btn" id="dockList" type="button" hidden>Ma liste</button>
       </div>
     </header>
 
@@ -295,10 +300,10 @@
          // les deux chemins doivent exécuter le même code.
          "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.114.0/dist/umd/supabase.min.js",
          "./auth.js",
-         "app.js?v=189"]
+         "app.js?v=190"]
       : ["legacy/supabase.js",
          "legacy/auth.js",
-         "legacy/app.js?v=189"];
+         "legacy/app.js?v=190"];
     for (var i = 0; i < srcs.length; i++)
       document.write('<scr' + 'ipt src="' + srcs[i] + '"></scr' + 'ipt>');
   })();
@@ -362,12 +367,23 @@
       /* Dock mobile : sortir la nav-row de la topbar (son backdrop-filter
          piège le position:fixed — containing block) */
       var mq = window.matchMedia("(max-width:740px)");
+      var ask = document.getElementById("dockAsk"), list = document.getElementById("dockList"),
+          fav = document.getElementById("favFilterBtn"), inp = document.getElementById("searchInput");
+      ask.onclick = function(){ window.scrollTo(0, 0); inp.focus({ preventScroll:true }); };
+      list.onclick = function(){ fav.click(); window.scrollTo(0, 0); };
+      /* Le filtre Favoris s'éteint aussi ailleurs (changement d'onglet) : le bouton suit son état */
+      new MutationObserver(function(){ list.classList.toggle("on", fav.classList.contains("quality-pill--active")); })
+        .observe(fav, { attributes:true, attributeFilter:["class"] });
       function placeNav(){
         var nr = document.querySelector(".nav-row");
         if(!nr || !tb) return;
         var mobile = mq.matches && !document.documentElement.classList.contains("is-tv");
         if(mobile){ if(nr.parentElement !== document.body) document.body.appendChild(nr); }
         else      { if(nr.parentElement !== tb) tb.appendChild(nr); }
+        /* « Catalogue à jour » : une ligne en tête du contenu, plus un bandeau que les boutons recouvrent */
+        var ub = document.getElementById("updateBar"), ct = document.querySelector(".content");
+        if(ub && ct){ if(mobile) ct.insertBefore(ub, ct.firstChild); else document.body.appendChild(ub); }
+        ask.hidden = list.hidden = !mobile;
       }
       placeNav();
       if(mq.addEventListener) mq.addEventListener("change", placeNav); else mq.addListener(placeNav);

@@ -1,0 +1,175 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   PIPSILY — SINGULARITY sur téléphone. Chargée après styles.css, seulement
+   sous 740 px de large (voir index.html) : TV, tablettes et ordinateurs ne
+   la voient pas. Retirer la ligne <link> rend l'ancien écran.
+   Fluidité : le ciel est une image fixe, les anneaux tournent par transform
+   et opacity au fil du doigt (animation-timeline), sans script. Un moteur
+   qui ne connaît pas animation-timeline montre des rangées à plat.
+   ═══════════════════════════════════════════════════════════════════════ */
+:root{
+  --accent:#6d8cff; --accent2:#a9bbff; --text:#f4f6fb; --muted:rgba(226,232,255,.72);
+  --nc-a1:#9B5CF6; --nc-a2:#5B7FF0; --nc-grad:linear-gradient(135deg,#9B5CF6,#5B7FF0);
+  --nc-glass:rgba(9,12,30,.62); --nc-line:rgba(190,205,255,.24); --bord:14px;
+  --i-film:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8'%3E%3Crect x='3' y='3' width='18' height='18' rx='2'/%3E%3Cpath d='M9 3v18M15 3v18M3 9h18M3 15h18'/%3E%3C/svg%3E");
+  --i-serie:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 6h16M4 12h16M4 18h9'/%3E%3C/svg%3E");
+  --i-tv:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='7' width='18' height='13' rx='2'/%3E%3Cpath d='M8 2l4 5 4-5'/%3E%3C/svg%3E");
+  --i-coeur:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M12 20.5C5 15.5 3 12.3 3 8.9A4.7 4.7 0 0 1 12 7a4.7 4.7 0 0 1 9 1.9c0 3.4-2 6.6-9 11.6z'/%3E%3C/svg%3E");
+  --i-loupe:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M20 20l-4.8-4.8'/%3E%3C/svg%3E");
+  --i-reglage:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M4 7h9M19 7h1M4 17h1M11 17h9'/%3E%3Ccircle cx='16' cy='7' r='2.5'/%3E%3Ccircle cx='8' cy='17' r='2.5'/%3E%3C/svg%3E");
+  --i-bouclier:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M12 3l8 3v6c0 4.5-3.2 7.7-8 9-4.8-1.3-8-4.5-8-9V6z'/%3E%3C/svg%3E");
+  --i-installer:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14'/%3E%3C/svg%3E");
+  --i-compte:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4.5 20.5c1-4 4-5.5 7.5-5.5s6.5 1.5 7.5 5.5'/%3E%3C/svg%3E");
+}
+
+/* ── Le ciel ── */
+html{ background:#04040f !important }
+body{ background:none !important; padding-bottom:0 }
+body::before{
+  content:""; position:fixed; inset:-3%; z-index:-1; pointer-events:none;
+  background:linear-gradient(180deg,rgba(4,5,18,.5),rgba(4,5,18,.22) 30%,rgba(4,5,18,.3) 70%,rgba(4,5,18,.72)),url(fonds/nebuleuse-tel.webp) center/cover;
+  animation:sgCiel 80s ease-in-out infinite alternate;
+}
+@keyframes sgCiel{ to{ transform:scale(1.14) translate(2%,-2%) } }
+html:not(.is-tv) body::after, #ambientBg{ display:none }          /* grain et affiche floutée plein écran : le ciel les remplace */
+.app-shell{ padding:0 var(--bord) calc(120px + env(safe-area-inset-bottom)) }
+
+/* ── Haut ── */
+html:not(.is-tv) .topbar{ margin:0 calc(var(--bord)*-1); padding:max(8px,env(safe-area-inset-top)) var(--bord) 8px; background:none !important; border:0; -webkit-backdrop-filter:none; backdrop-filter:none }
+html:not(.is-tv) .topbar.nc-scrolled{ background:linear-gradient(180deg,rgba(5,6,20,.94),rgba(5,6,20,.8) 70%,transparent) !important; -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:none }
+.topbar-brand-row{ margin:0 }
+.brand-logo{ height:34px }
+.user-btn{ width:40px; height:40px; min-height:0; padding:0; justify-content:center; font-size:0; border:1px solid var(--nc-line) !important; border-radius:50%; background:var(--nc-glass) !important; color:#dfe6ff }
+.user-btn::before,.nav-btn::before,.dock-btn::before{ content:""; width:20px; height:20px; background:currentColor; -webkit-mask:var(--i) center/contain no-repeat; mask:var(--i) center/contain no-repeat }
+#adminBtn{ --i:var(--i-reglage) } #vpnBtn{ --i:var(--i-bouclier) } #accountBtn{ --i:var(--i-compte) } .user-btn{ --i:var(--i-installer) }
+
+/* ── Recherche, tri, pays ── */
+html:not(.is-tv) .sticky-controls{ padding:4px 0 0; margin-bottom:-8px; border:0; background:none !important; -webkit-backdrop-filter:none; backdrop-filter:none }
+.controls-grid--four{ grid-template:"s r" auto "p p" auto/1fr 112px; column-gap:8px }
+.controls-grid--four>#searchInput,.controls-grid--four>#sortSelect{ height:46px; border-radius:23px !important; text-overflow:ellipsis }
+.controls-grid--four>#sortSelect{ padding:0 8px 0 14px; font-size:14px !important }
+#searchInput::placeholder{ color:var(--muted) }
+#categorySelect{ display:none }                                     /* les pastilles juste dessous font déjà ce choix */
+#regionPills{ grid-area:p; margin:8px calc(var(--bord)*-1) 0; padding:0 var(--bord) }
+#regionPills select{ flex:0 0 auto; max-width:none !important; height:44px; padding:0 14px; font-size:15px !important; background-color:#6b5ce0 !important }
+
+/* ── Pastilles ── */
+.content{ padding-top:6px }
+.cat-pills,.nrow-strip,.nou-row{ margin-inline:calc(var(--bord)*-1); padding-inline:var(--bord); scroll-padding-inline:var(--bord); scrollbar-width:none }
+.cat-pills::-webkit-scrollbar,.nrow-strip::-webkit-scrollbar,.nou-row::-webkit-scrollbar{ display:none }
+.cat-pills{ padding-block:8px; margin-bottom:0; border:0 }
+.cat-pill{ min-height:40px; font-size:13px; color:#e6ebff; border-color:var(--nc-line) !important; background:var(--nc-glass) !important }
+.cat-pill--active,.quality-pill--active{ background:var(--nc-grad) !important; box-shadow:0 0 0 4px rgba(109,140,255,.22),0 4px 18px rgba(155,92,246,.5) }
+.cat-pill--search{ display:none }                                   /* « Demander », dans la barre du bas */
+
+/* ── Catalogue à jour : une ligne, au lieu d'un bandeau caché sous les boutons ── */
+.update-bar{ position:static; gap:8px; padding:0 2px; background:none; border:0; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none }
+.update-bar__icon,.update-bar__label{ display:none }
+.update-bar__date{ font-size:12px; overflow:hidden; text-overflow:ellipsis; text-shadow:0 1px 6px #04040f }
+.update-bar__btn{ min-height:36px; padding:0 4px; background:none; box-shadow:none; color:var(--accent2); font-size:12px }
+
+/* ── Titres ── */
+.section-block{ margin-top:6px }
+.section-title-row{ margin-bottom:4px }
+.section-title-row h2,.nrow-title{ font-size:20px; text-shadow:0 2px 12px rgba(4,4,15,.9) }
+.section-title-row h2::before,.nrow-hdr::before{ display:none }
+#catalogCount,.section-sub{ text-shadow:0 1px 6px #04040f }
+.section-block:has(>.netflix-rows,>.grid--live)>.section-title-row{ display:none }
+
+/* ── Poursuivre ── */
+.nou-row{ gap:12px; padding-block:6px 4px }
+.nou-card{ flex-basis:92px }
+.nou-media{ width:92px; height:138px; border:1px solid rgba(255,255,255,.2) }
+.nou-card--live{ flex-basis:150px } .nou-card--live .nou-media{ width:150px; height:84px; background:rgba(9,12,30,.8) }
+.nou-info{ height:auto } .nou-title{ -webkit-line-clamp:1; font-size:12px }
+
+/* ── Les anneaux : l'affiche du milieu est devant, les autres tournent autour ── */
+.netflix-rows{ gap:4px; counter-reset:etage }
+.nrow{ position:relative; --w:128px; counter-increment:etage; content-visibility:auto; contain-intrinsic-size:auto 300px; margin-inline:calc(var(--bord)*-1); padding-inline:var(--bord) }
+.nrow:first-child{ --w:176px; contain-intrinsic-size:auto 390px }
+.nrow-hdr{ display:block; margin:0; padding:10px 0 0; text-align:center }
+.nrow-hdr::after{ content:"Étage " counter(etage,decimal-leading-zero); position:static; display:block; order:-1; margin-top:2px; font-size:10px; font-weight:600; letter-spacing:.2em; text-transform:uppercase; color:var(--accent2) }
+.nrow-title{ justify-content:center }
+.nrow-strip{ gap:0; padding-block:16px 6px; padding-inline:calc(50% - var(--w)/2 + var(--bord)/2); scroll-snap-type:x mandatory }
+.nrow-card,.nrow-card.nrow-all-tile{ flex:0 0 var(--w); scroll-snap-align:center; position:relative }
+.nrow-all-tile{ order:-1 }                                          /* comme sur la TV : l'anneau se referme, « Voir tout » précède la première affiche */
+.nrow-media{ width:var(--w); height:calc(var(--w)*1.5); border:1px solid rgba(255,255,255,.28); box-shadow:0 14px 34px rgba(2,2,12,.7) }
+.nrow-media::after{ background:linear-gradient(180deg,rgba(255,255,255,.12),transparent 24%) }
+.nrow-overlay,.nou-overlay{ background:none !important } .nrow-play,.nou-play,.card-media::before{ display:none }   /* au doigt, pas de survol */
+.nrow-all-tile{ padding:0; border:0; background:none; justify-content:flex-start }
+.nrow-all-media{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; border:1px solid var(--nc-line) !important; background:rgba(9,12,30,.86) !important }
+.nrow-all-arrow{ width:46px; height:46px; line-height:44px; border-radius:50%; background:var(--nc-grad); color:#fff; font-size:22px }
+.nrow-all-label{ font-size:15px; font-weight:700; color:#fff } .nrow-all-count{ font-size:12px; color:var(--muted) }
+.nrow-info{ height:38px; padding:9px 0 0; text-align:center } .nrow-name{ font-size:13px; -webkit-line-clamp:1; text-shadow:0 1px 8px #04040f }
+.nrow::after{                                                        /* l'orbite pointillée sous l'anneau */
+  content:""; position:absolute; z-index:-1; left:-8%; right:-8%; bottom:26px; height:74px; border:1.5px dashed rgba(169,187,255,.5); border-top-color:transparent; border-radius:50%; pointer-events:none }
+@supports (animation-timeline:view()){
+  .nrow-card{ animation:sgAnneau linear both; animation-timeline:view(inline) }
+  .nrow-info{ animation:sgNom linear both; animation-timeline:view(inline) }
+  .nrow-media::before{ content:""; position:absolute; inset:0; z-index:3; border:2.5px solid #fff; border-radius:inherit; pointer-events:none; animation:sgNom linear both; animation-timeline:view(inline) }
+}
+@keyframes sgAnneau{
+  0%  { transform:perspective(620px) translateX(-62%) rotateY(-50deg) scale(.66); opacity:.35; z-index:0 }
+  24% { transform:perspective(620px) translateX(-24%) rotateY(-32deg) scale(.84); opacity:.85; z-index:2 }
+  50% { transform:perspective(620px); opacity:1; z-index:5 }
+  76% { transform:perspective(620px) translateX(24%) rotateY(32deg) scale(.84); opacity:.85; z-index:2 }
+  100%{ transform:perspective(620px) translateX(62%) rotateY(50deg) scale(.66); opacity:.35; z-index:0 }
+}
+@keyframes sgNom{ 0%,36%,64%,100%{ opacity:0 } 47%,53%{ opacity:1 } }
+
+/* ── Grille (rayon choisi, recherche, TV) ── */
+.grid,.grid--live{ grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px }
+.card{ border:0; background:none; overflow:visible }
+.card-media{ border:1px solid rgba(255,255,255,.2) }
+.card-info{ padding:7px 2px 4px; background:none; text-shadow:0 1px 6px #04040f }
+.grid--live .card-media{ background:radial-gradient(ellipse at 50% 40%,rgba(52,62,120,.86),rgba(9,12,32,.88)) !important }
+.grid--live .card-media img{ padding:20px 14px 10px }
+.grid--live .fav-btn{ font-size:12px; padding:0 0 14px 14px }
+.grid--live .card-title{ -webkit-line-clamp:1; text-align:center } .grid--live .card-cat{ text-align:center }
+.card-badge{ font-size:9px }
+.card-badge--live{ width:8px; height:8px; padding:0; border:0 !important; border-radius:50% !important; background:#ff3b52 !important; font-size:0; animation:none; box-shadow:0 0 8px #ff3b52 }
+.card-badge--live::before{ display:none }
+/* Cœur : la zone à toucher reste large, le dessin est petit et ne déborde plus */
+.fav-btn,.nrow-fav{ top:0; right:0; bottom:auto; width:40px; min-height:40px; height:40px; padding:0; font-size:15px; background:none !important; -webkit-backdrop-filter:none; backdrop-filter:none; color:rgba(255,255,255,.72); text-shadow:0 0 4px #000,0 1px 3px #000 }
+.fav-btn.is-fav,.nrow-fav.is-fav{ color:#ff5d8f }
+.card-qual{ top:auto; bottom:7px }
+
+/* ── TV en direct : le titre se pose sur le ciel ── */
+.hero{ height:auto; margin:8px 0 2px; border:0 !important; border-radius:0 !important; background:none !important; box-shadow:none; animation:none !important; overflow:visible }
+.hero::before,.hero::after{ display:none }
+.hero-text{ position:static; padding:0; text-align:center }
+.hero h1{ max-width:none; margin:0; font-size:28px }
+.hero-stats{ justify-content:center; margin-top:4px }
+
+/* ── La barre du bas : les portails et l'orbe « Demander » ── */
+html:not(.is-tv) .nav-row{
+  left:10px; right:10px; bottom:calc(10px + env(safe-area-inset-bottom)); transform:none; padding:0 6px; gap:0; justify-content:space-between;
+  border-color:var(--nc-line); border-radius:32px; background:rgba(9,11,30,.9); -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:0 10px 40px rgba(2,2,14,.8),0 0 30px rgba(109,92,240,.28) }
+.nav-btn,.dock-btn{
+  flex:1 1 0; min-width:0; height:62px; padding:0 !important; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
+  border:0 !important; background:none !important; box-shadow:none !important; color:var(--muted); font-size:11px; font-weight:600; cursor:pointer }
+.nav-btn .em{ display:none }
+.nav-btn.active{ background:none !important; box-shadow:none !important }
+.nav-btn.active,.dock-btn.on{ color:#fff !important }
+.nav-btn.active::before,.dock-btn.on::before{ background:linear-gradient(135deg,#c79bff,#7fa0ff); filter:drop-shadow(0 0 8px #8f7bff) }
+.nav-btn[data-type=vod]{ --i:var(--i-film); order:1 } .nav-btn[data-type=series]{ --i:var(--i-serie); order:2 }
+.nav-btn[data-type=live]{ --i:var(--i-tv); order:4 } #dockList{ --i:var(--i-coeur); order:5 }
+#dockAsk{
+  --i:var(--i-loupe); order:3; flex:0 0 78px; height:78px; margin:-22px 2px 6px; gap:3px; border:2.5px solid #fff !important; border-radius:50%; color:#fff; font-size:10px;
+  background:radial-gradient(circle at 38% 28%,#8ea0ff,#6d5be8 45%,#4a2fc0) !important; box-shadow:0 0 0 6px rgba(109,140,255,.28),0 0 34px rgba(139,92,246,.85) !important }
+.series-panel:not([hidden])~.nav-row{ display:none }                 /* la fiche prend tout l'écran */
+
+/* ── Fiche : l'affiche en relief sur le ciel ── */
+.series-panel{ width:100vw; border:0 !important; background:linear-gradient(180deg,rgba(5,6,20,.5),rgba(5,6,20,.82) 60%,rgba(5,6,20,.95)),url(fonds/nebuleuse-tel.webp) center/cover #04040f !important }
+html:not(.is-tv) .series-panel{ -webkit-backdrop-filter:none; backdrop-filter:none }
+.sp-header{ padding-top:max(16px,env(safe-area-inset-top)); border:0; background:linear-gradient(180deg,rgba(5,6,20,.94),rgba(5,6,20,.7) 70%,transparent) }
+.sp-title{ font-size:22px; white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical }
+.sp-close{ width:44px; height:44px; padding:0; border-radius:50%; border-color:var(--nc-line); background:var(--nc-glass) }
+.sp-hero{ display:block; padding:6px 0 0; border:0; background:none; text-align:center }
+.sp-cover{ width:min(56vw,230px); margin:6px auto 22px; border:2.5px solid #fff; border-radius:18px; box-shadow:0 0 0 7px rgba(109,140,255,.28),0 0 60px rgba(139,92,246,.7),0 30px 60px rgba(2,2,14,.8); animation:sgRelief 9s ease-in-out infinite alternate }
+@keyframes sgRelief{ from{ transform:perspective(700px) rotateY(-13deg) rotateX(3deg) } to{ transform:perspective(700px) rotateY(13deg) rotateX(-2deg) } }
+.sp-hero-txt{ text-align:left } .sp-plot{ font-size:15px; color:#dbe2fb }
+.vod-actions,.sp-series-actions{ padding:4px 0 }
+.vod-play-btn{ flex-basis:100%; min-height:56px; border-radius:28px; background:var(--nc-grad); box-shadow:0 0 0 5px rgba(109,140,255,.22),0 8px 30px rgba(139,92,246,.5) }
+.vod-restart-btn,.fav-btn-large{ flex:1; justify-content:center; border-radius:28px; border-color:var(--nc-line); background:var(--nc-glass); color:#e6ebff }
+.sp-ep,.sp-tab{ border-color:var(--nc-line); background:var(--nc-glass) } .sp-tab--active{ background:var(--nc-grad) }
+@media (prefers-reduced-motion:reduce){ body::before,.sp-cover{ animation:none } }

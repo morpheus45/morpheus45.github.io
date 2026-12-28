@@ -512,13 +512,13 @@ html.halo2-on #bg{right:auto;bottom:auto;width:1920px;height:1080px}
 html.h2-front #bg{display:none}                 /* le calque du thème couvre tout l'écran : le fond de Nova, caché dessous, n'a plus à être dessiné */
 
 #h2{position:absolute;left:0;top:0;width:1280px;height:720px;transform:scale(1.5);transform-origin:0 0;z-index:16;overflow:hidden;background:#070a12}
-/* Ciel animé : la toile #h2-gl, opaque, dessine elle-même tout le fond (dégradés, étoiles, cercles de la boussole) ; sous elle, un simple aplat.
+/* Ciel animé : la toile #h2-gl, opaque, dessine elle-même tout le fond (nébuleuse, étoiles, cercles de la boussole) ; sous elle, un simple aplat.
    Ciel fixe (.h2-lite : boîtier trop juste, ou réglage « Effets : légers ») ou pas de moteur 3D (.nogl) : la toile est retirée et le fond du calque
-   porte les mêmes dégradés, avec l'image des étoiles (--sky, posée par le script) fondue dedans. Plus rien n'est alors dessiné au repos. */
+   porte la même nébuleuse, avec l'image des étoiles (--sky, posée par le script) fondue dedans. Plus rien n'est alors dessiné au repos. */
 #h2.h2-lite,#h2.nogl{background:var(--sky,none) 0 0/100% 100% no-repeat,
-    radial-gradient(ellipse 46% 42% at 76% 28%,rgba(91,127,240,.17),transparent 70%),radial-gradient(ellipse 70% 55% at 6% 96%,rgba(155,92,246,.12),transparent 60%),
-    radial-gradient(ellipse 40% 36% at 100% 100%,rgba(34,211,238,.09),transparent 70%),linear-gradient(180deg,#0a0e1a,#070a12 60%,#05070e) #070a12;
-  background-blend-mode:screen,normal,normal,normal,normal}
+    linear-gradient(90deg,rgba(4,5,18,.74),transparent 42%),linear-gradient(180deg,rgba(4,5,18,.62),transparent 20%,transparent 76%,rgba(4,5,18,.7)),
+    url(fonds/nebuleuse-tv.webp) center/cover #070a12;
+  background-blend-mode:screen,normal,normal,normal}
 /* La teinte du ciel suit l'heure : plus chaude le matin et le soir (ciel animé : la toile la dessine elle-même, voir back() dans le script) */
 #h2.h2-lite::before,#h2.nogl::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 2s;
   background:radial-gradient(ellipse 60% 50% at 20% 0%,rgba(255,170,90,.16),transparent 70%)}
@@ -4249,7 +4249,7 @@ function off(e){
 
 // ── Calque ──────────────────────────────────────────────────────────────
 const el=document.createElement('div');el.id='h2';el.hidden=true;
-el.innerHTML='<canvas id="h2-gl" width="960" height="540"></canvas><div class="h2-stars"></div>'
+el.innerHTML='<canvas id="h2-gl" width="1280" height="720"></canvas><div class="h2-stars"></div>'
   +'<div id="h2-top"><b>SINGULARITY</b><span id="h2-crumb"></span><span id="h2-clock"></span></div>'
   +'<div id="h2-home" class="h2-scr"><div class="hm-stage">'
   +'<i class="hm-c" style="--s:1500px;--f:.809"></i><i class="hm-c" style="--s:980px;--f:.894"></i><i class="hm-c d" style="--s:560px"></i>'
@@ -4322,6 +4322,8 @@ const tone=()=>(getComputedStyle(el).getPropertyValue('--accent-rgb').trim()||'1
 const sky=(function(){
   const cv=q('#h2-gl'),N=440,SEG=128,
     RG=[[750,-260,.16,0],[490,-130,.16,0],[280,0,.3,120],[100,64,.6,0]];   // cercles de la boussole : rayon, profondeur, opacité, nombre de pointillés
+  const neb=new Image();                                                 // la nébuleuse (image du dépôt) ; pas encore là, ou absente : les dégradés seuls
+  neb.onload=()=>{tint=0;};neb.src='fonds/nebuleuse-tv.webp';
   let gl,pB,pR,pS,bQ,bC,bP,bL,C3,tint=0,z=0,vz=0,ox=0,oy=0,vx=0,vy=0,raf=0,last=0,acc=0,cnt=0,slow=0,np=0,still=false,rx=0,ry=0,hz=1,ha=1,dv=null,kd=0;
   function init(){
     try{gl=cv.getContext('webgl',{alpha:false,antialias:false,depth:false,stencil:false,powerPreference:'low-power'});}catch(e){gl=null;}
@@ -4336,9 +4338,10 @@ const sky=(function(){
         return p;
       },
       buf=d=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);return b;};
-    // Fond : une petite image des dégradés (voir back), étalée sur tout l'écran avec un grain d'un demi-niveau qui efface les paliers
+    // Fond : l'image peinte par back, avec un grain d'un demi-niveau qui efface les paliers. d = décalage x, y et part visible : la
+    // nébuleuse glisse avec l'anneau et les étages, et se rapproche pendant une plongée (une seule lecture d'image par point, comme avant)
     pB=prog('attribute vec2 a;varying vec2 v;void main(){v=a*.5+.5;gl_Position=vec4(a,0.,1.);}',
-      'varying vec2 v;uniform sampler2D s;void main(){gl_FragColor=vec4(texture2D(s,v).rgb+(fract(dot(mod(gl_FragCoord.xy,16.),vec2(.7548777,.5698403)))-.5)/255.,1.);}','s');
+      'varying vec2 v;uniform sampler2D s;uniform vec3 d;void main(){gl_FragColor=vec4(texture2D(s,(v-.5)*d.z+.5+d.xy).rgb+(fract(dot(mod(gl_FragCoord.xy,16.),vec2(.7548777,.5698403)))-.5)/255.,1.);}','s d');
     // Cercles de la boussole : des rubans fins. a = angle, bord (-1 dedans, +1 dehors) · u = rayon, profondeur, pointillés, phase ·
     // t = penché (rotateX, rotateY, en radians), agrandissement · o = point d'où l'accueil grandit pendant une plongée.
     // Mêmes angles, même perspective (1100) et même centre (640, 372) que les pièces du plateau dans le style.
@@ -4365,16 +4368,22 @@ const sky=(function(){
     gl.blendFunc(gl.ONE,gl.ONE);gl.clearColor(0,0,0,1);
     cv.addEventListener('webglcontextlost',e=>{e.preventDefault();gl=null;fix();});
   }
-  // Les dégradés du fond, les mêmes que dans le style (#h2 et la teinte de l'heure), peints sur une petite toile et confiés au moteur 3D
+  // Le fond (nébuleuse et voiles, les mêmes que dans le style ; plus la teinte de l'heure), peint une fois sur une toile et confié au moteur 3D
   function back(){
-    const c=document.createElement('canvas'),x=c.getContext('2d'),w=c.width=256,h=c.height=144,l=x.createLinearGradient(0,0,0,h),
+    const c=document.createElement('canvas'),x=c.getContext('2d'),on=neb.naturalWidth>0,w=c.width=on?1280:256,h=c.height=on?720:144,l=x.createLinearGradient(0,0,0,h),
       ell=(cx,cy,ex,ey,col,al,end)=>{
         const r=x.createRadialGradient(0,0,0,0,0,1);r.addColorStop(0,'rgba('+col+','+al+')');r.addColorStop(end,'rgba('+col+',0)');
         x.save();x.translate(cx*w,cy*h);x.scale(ex*w,ey*h);x.fillStyle=r;x.fillRect(-1,-1,2,2);x.restore();
       };
     tint=el.dataset.t;
     l.addColorStop(0,'#0a0e1a');l.addColorStop(.6,'#070a12');l.addColorStop(1,'#05070e');x.fillStyle=l;x.fillRect(0,0,w,h);
-    ell(1,1,.4,.36,'34,211,238',.09,.7);ell(.06,.96,.7,.55,'155,92,246',.12,.6);ell(.76,.28,.46,.42,'91,127,240',.17,.7);
+    if(on){
+      x.drawImage(neb,0,0,w,h);
+      [[0,0,.42*w,0,.74],[0,0,0,.2*h,.62],[0,h,0,.76*h,.7]].forEach(v=>{   // voiles : colonne de gauche, haut, bas (les textes s'y lisent)
+        const g=x.createLinearGradient(v[0],v[1],v[2],v[3]);g.addColorStop(0,'rgba(4,5,18,'+v[4]+')');g.addColorStop(1,'rgba(4,5,18,0)');x.fillStyle=g;x.fillRect(0,0,w,h);
+      });
+    }else{
+    ell(1,1,.4,.36,'34,211,238',.09,.7);ell(.06,.96,.7,.55,'155,92,246',.12,.6);ell(.76,.28,.46,.42,'91,127,240',.17,.7);}
     if(tint==='matin')ell(.2,0,.6,.5,'255,170,90',.128,.7);else if(tint==='soir')ell(.85,0,.6,.5,'255,110,140',.15,.7);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,c);
   }
@@ -4383,7 +4392,7 @@ const sky=(function(){
     const st=Math.max(-.3,Math.min(.3,vz*260)),at=(n,b)=>{gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.vertexAttribPointer(0,n,gl.FLOAT,false,0,0);};   // st : étirement des étoiles pendant une plongée
     gl.viewport(0,0,cv.width,cv.height);gl.disable(gl.BLEND);
     if(only)gl.clear(gl.COLOR_BUFFER_BIT);
-    else{if(el.dataset.t!==tint)back();gl.useProgram(pB);at(2,bQ);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}
+    else{if(el.dataset.t!==tint)back();gl.useProgram(pB);gl.uniform3f(pB.d,-.03*Math.sin(ox*1.3),.03*Math.sin(oy*1.3),.93-Math.max(-.01,st*.3));at(2,bQ);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}
     gl.enable(gl.BLEND);
     if(!only&&ha>.01){
       const pu=.5-.5*Math.cos(t/509.3);            // le petit cercle bat (3,2 s), le pointillé tourne (un tour en 3 minutes)

@@ -2303,7 +2303,7 @@ function _filterKey(){
   let adult = 0;
   try { adult = sessionStorage.getItem("pipsily_adult_unlocked") ? 1 : 0; } catch(e){}
   return [
-    S.type, S.cat, S.search, S.quality, S.sort, S.region, S.country,
+    S.type, S.cat, S.search, S.quality, S.sort, S.region, S.country, S.favOnly,
     document.documentElement.classList.contains("is-tv") ? 1 : 0,
     adult, _catalogVersion, _favVersion
   ].join("§");
@@ -3283,7 +3283,10 @@ function renderNetflixRows(){
     const end = Math.min(rowIdx + RBATCH, rowsArr.length);
     for(; rowIdx < end; rowIdx++){
       const [catName, items] = rowsArr[rowIdx];
-      grid.appendChild(_buildRow(catName, items));
+      const row = grid.appendChild(_buildRow(catName, items));
+      // Téléphone : la première affiche au milieu de l'anneau (ailleurs elle est déjà au bord : aucun effet)
+      const c = row.querySelector(".nrow-card"), s = c.parentNode;
+      s.scrollLeft = c.offsetLeft - s.offsetLeft - (s.clientWidth - c.offsetWidth) / 2;
     }
     if(rowIdx < rowsArr.length){
       requestAnimationFrame(_renderBatch);
@@ -3330,7 +3333,7 @@ function render(){
     if(_qp) _qp.style.display = "";
     if(_rp) _rp.hidden = true;
     document.querySelectorAll(".quality-pill").forEach(p =>
-      p.classList.toggle("quality-pill--active", p.dataset.q === S.quality)
+      p.classList.toggle("quality-pill--active", p.id === "favFilterBtn" ? S.favOnly : !S.favOnly && p.dataset.q === S.quality)
     );
   }
 
@@ -3346,7 +3349,7 @@ function render(){
   renderCatPills(cats);
 
   // Mode Netflix : rangées par catégorie si aucun filtre actif (Films / Séries)
-  const useNetflix = S.type !== "live" && !S.search && !S.quality && !S.cat;
+  const useNetflix = S.type !== "live" && !S.search && !S.quality && !S.cat && !S.favOnly;
 
   // Grille adaptée au type
   const grid = $("grid");
@@ -4596,6 +4599,10 @@ async function boot(){
     S.shown[S.type] = PER_PAGE;
     render();
   });
+
+  // Affiches et vignettes de la fiche (data-src) : chargées dès que la fiche est écrite
+  if($("seriesPanel")) new MutationObserver(() => observeLazyImgs($("seriesPanel")))
+    .observe($("seriesPanel"), { childList:true, subtree:true });
 
   // Clic backdrop
   $("seriesPanel")?.addEventListener("click", e => {
