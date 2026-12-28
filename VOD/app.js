@@ -1128,9 +1128,8 @@ function abortAfter(ms){
 // rien n'a changé, GitHub répond 304 et ZÉRO octet de corps. Mesuré sur le site
 // en production, service worker compris.
 //
-// La fraîcheur n'est pas sacrifiée : un 304 est le serveur qui CONFIRME que le
-// fichier est identique, ce n'est pas une péremption devinée. Un catalogue mis
-// à jour est retéléchargé au premier lancement qui suit, comme avant.
+// Un catalogue gardé depuis moins d'un jour s'affiche sans attendre cette
+// réponse (voir _catText).
 //
 // Tout échec — IndexedDB absent, quota plein, mode privé, réseau coupé —
 // retombe silencieusement sur le comportement d'avant. Un cache ne doit jamais
@@ -1171,38 +1170,41 @@ function _idbPut(cle, valeur){
   }));
 }
 
-/**
- * Comme fetchJson, mais ne retélécharge le fichier que s'il a changé.
- *
- * @param {string} url  fichier de catalogue, servi par le même domaine
- * @returns {Promise<any|null>}  le JSON, ou null si rien n'est disponible
- */
 // Identifiants Xtream de l'admin appliqués aux URL des catalogues (xtream.js).
 const _xf = d => (window.PF_XT ? window.PF_XT.fix(d) : d);
-async function fetchJsonCached(url){ return _xf(await _fetchJsonCachedRaw(url)); }
-async function _fetchJsonCachedRaw(url){
-  let cache = null;
-  try { cache = await _idbGet(url); } catch(e) { /* pas de cache : on continue */ }
 
-  const opts = { headers: {} };
-  if(cache && cache.etag) opts.headers["If-None-Match"] = cache.etag;
-
-  let r;
-  try { r = await fetch(url, opts); }
-  catch(e){ return cache ? cache.data : null; }   // hors-ligne : le cache sauve l'affichage
-
-  if(r.status === 304 && cache) return cache.data;   // inchangé : rien n'a été téléchargé
-  if(!r.ok) return cache ? cache.data : null;
-
-  let data;
-  try { data = await r.json(); }
-  catch(e){ return cache ? cache.data : null; }
-
-  const etag = r.headers.get("ETag");
-  // Écriture en tâche de fond : l'affichage ne l'attend pas, et un quota plein
-  // ne doit rien casser — on repartira du réseau au prochain lancement.
-  if(etag) _idbPut(url, { etag, data, at: Date.now() }).catch(() => {});
-  return data;
+/**
+ * Texte d'un catalogue. Gardé depuis moins d'un jour : rendu tout de suite, et
+ * vérifié auprès du serveur une fois l'écran affiché (la nouveauté sert au
+ * lancement suivant). Attendre cette vérification coûtait des secondes : l'ETag
+ * change à CHAQUE publication du site, même quand le catalogue est identique.
+ * « Mettre à jour » (pf_frais) force le serveur.
+ * On garde le TEXTE : les adresses s'y corrigent en une passe, avant un seul
+ * JSON.parse, au lieu de relire et réécrire tout le catalogue deux fois.
+ */
+const _frais = (() => { try { const v = localStorage.getItem("pf_frais"); localStorage.removeItem("pf_frais"); return !!v; } catch(e){ return false; } })();
+async function _catText(url){
+  let c = null;
+  try { c = await _idbGet(url); } catch(e) { /* pas de cache : on continue */ }
+  if(c && !c.text) c = null;                       // ancien format
+  const net = async () => {
+    const r = await fetch(url, c && c.etag ? { headers: { "If-None-Match": c.etag } } : {});
+    if(r.status !== 304 && !r.ok) throw new Error("HTTP " + r.status);
+    const text = r.status === 304 ? c.text : await r.text();
+    if(!/[}\]]\s*$/.test(text.slice(-20))) throw new Error("catalogue tronqué");
+    // En tâche de fond : un quota plein ne doit rien casser.
+    _idbPut(url, { etag: r.headers.get("ETag") || (c && c.etag), text, at: Date.now() }).catch(() => {});
+    return text;
+  };
+  if(c && !_frais && Date.now() - c.at < 864e5){ setTimeout(() => net().catch(() => {}), 10000); return c.text; }
+  try { return await net(); }
+  catch(e){ return c ? c.text : null; }            // hors-ligne : le cache sauve l'affichage
+}
+// Demandés dès l'ouverture, pendant la vérification du compte (voir init).
+const _enRoute = {};
+async function fetchJsonCached(url){
+  const p = _enRoute[url] || _catText(url); delete _enRoute[url];
+  try { const t = await p; return t ? JSON.parse(_xf(t)) : null; } catch(e){ return null; }
 }
 
 async function fetchJson(url){
@@ -3280,14 +3282,15 @@ function renderNetflixRows(){
   }
 
   function _renderBatch(){
-    const end = Math.min(rowIdx + RBATCH, rowsArr.length);
+    const end = Math.min(rowIdx + RBATCH, rowsArr.length), poses = [];
     for(; rowIdx < end; rowIdx++){
       const [catName, items] = rowsArr[rowIdx];
-      const row = grid.appendChild(_buildRow(catName, items));
-      // Téléphone : la première affiche au milieu de l'anneau (ailleurs elle est déjà au bord : aucun effet)
-      const c = row.querySelector(".nrow-card"), s = c.parentNode;
-      s.scrollLeft = c.offsetLeft - s.offsetLeft - (s.clientWidth - c.offsetWidth) / 2;
+      poses.push(grid.appendChild(_buildRow(catName, items)).querySelector(".nrow-card"));
     }
+    // Téléphone : la première affiche au milieu de l'anneau (ailleurs elle est déjà au bord : aucun effet).
+    // Toutes les mesures d'abord, puis les réglages : une seule mise en page par lot.
+    poses.map(c => [c.parentNode, c.offsetLeft - c.parentNode.offsetLeft - (c.parentNode.clientWidth - c.offsetWidth) / 2])
+         .forEach(([strip, x]) => { strip.scrollLeft = x; });
     if(rowIdx < rowsArr.length){
       requestAnimationFrame(_renderBatch);
     } else {
@@ -3302,7 +3305,6 @@ function renderNetflixRows(){
 // ─────────────────────────────────────────────────────────────────
 
 function render(){
-  const col   = filtered();
   const label = S.type === "vod" ? "Films" : S.type === "series" ? "Séries" : "TV en direct";
 
   // ── Visibilité hero + nouveautés ──
@@ -3314,7 +3316,7 @@ function render(){
     if(heroEl)  heroEl.hidden  = false;
     $("heroTitle").textContent    = label;
     $("heroSubtitle").textContent = S.cat || "";
-    $("statCount").textContent    = `${col.length} éléments`;
+    $("statCount").textContent    = `${filtered().length} éléments`;
   } else {
     if(heroEl)  heroEl.hidden  = true;
     if(novSect) novSect.hidden = true;
@@ -4444,6 +4446,9 @@ async function boot(){
   // Wrapped dans try-catch : une exception dans authGate() (ex: tables Supabase manquantes)
   // ne doit JAMAIS empêcher l'application de démarrer.
   if(window.PIPSILY_AUTH){
+    // Films d'abord, seuls sur la connexion ; séries et chaînes ensuite.
+    const films = _enRoute["vod.json"] = _catText("vod.json");
+    ["series.json", "live.json"].forEach(u => { _enRoute[u] = films.then(() => _catText(u)); });
     let auth;
     try {
       auth = await window.PIPSILY_AUTH.authGate();
@@ -4533,6 +4538,7 @@ async function boot(){
     const date = $("lastUpdateDate");
     btn.disabled    = true;
     btn.textContent = "⏳ Mise à jour…";
+    try { localStorage.setItem("pf_frais", "1"); } catch(e){}
     if(date) date.textContent = "Actualisation en cours…";
 
     // APK Android : activer le nouveau SW s'il est en attente, puis vider le cache WebView
@@ -4690,19 +4696,21 @@ async function boot(){
   // ── Chargement catalogue (VOD + Séries + Live + date) ──────────────
   // Isolé dans une fonction ré-exécutable pour l'auto-réparation réseau :
   // si le catalogue arrive vide (réseau pas prêt au démarrage), on relance.
+  let _filmsVus = false;
   async function loadCatalog(){
-    const [vodJson, seriesJson, liveJson, epIndex] = await Promise.all([
-      fetchJsonBoot("vod.json"),
-      fetchJsonBoot("series.json"),
-      fetchJsonBoot("live.json"),
-      fetchJson("episodes_index.json")   // 4 Ko : rien à gagner à le mettre en cache
-    ]);
-
+    const vodJson = await fetchJsonBoot("vod.json");
     if(vodJson){ S.vod = appPolicyFilter(normalizeItems(extractArr(vodJson), "vod")); }
     else {
       const vodM3u = await fetchText("vod.m3u");
       if(vodM3u){ S.vod = appPolicyFilter(parseM3U(vodM3u, "vod")); }
     }
+    // Les films d'abord : séries et chaînes (les plus lourdes) se préparent une
+    // fois l'écran affiché, avec une pause entre chaque pour rester fluide.
+    const pause = () => new Promise(res => setTimeout(res, 60));
+    _catalogVersion++;
+    if(S.vod.length && S.type === "vod" && !sessionStorage.getItem("iptv_nav_ctx")){ render(); _filmsVus = true; await pause(); }
+
+    const seriesJson = await fetchJsonBoot("series.json");
 
     if(seriesJson){ S.series = appPolicyFilter(normalizeItems(extractArr(seriesJson), "series")); }
     else {
@@ -4710,6 +4718,8 @@ async function boot(){
       if(seriesM3u){ S.series = appPolicyFilter(parseM3U(seriesM3u, "series")); }
     }
 
+    await pause();
+    const liveJson = await fetchJsonBoot("live.json");
     if(liveJson){
       // Les items live ont déjà type:"live" dans le JSON — normalisation légère
       const liveItems = extractArr(liveJson);
@@ -4734,6 +4744,7 @@ async function boot(){
     }
 
     // ── Afficher date dernière mise à jour dans la barre fixe ──
+    const epIndex = await fetchJson("episodes_index.json");
     const el = document.getElementById("lastUpdateDate");
     if(el){
       if(epIndex?.generated){
@@ -4771,8 +4782,9 @@ async function boot(){
     }
   }
 
-  renderNouveautes();
-  render();
+  // Films déjà à l'écran : seule la rangée « Poursuivre » attendait séries et chaînes
+  if(_filmsVus && S.type === "vod") renderPoursuivreRow();
+  else { renderNouveautes(); render(); }
 
   // ── Auto-réparation : catalogue vide au démarrage (réseau pas prêt) ──
   // Symptôme : seuls les favoris/en-cours (localStorage) s'affichaient et il
