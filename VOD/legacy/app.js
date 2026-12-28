@@ -1978,6 +1978,7 @@ function _filterKey() {
     S.sort,
     S.region,
     S.country,
+    S.favOnly,
     document.documentElement.classList.contains("is-tv") ? 1 : 0,
     adult,
     _catalogVersion,
@@ -3002,7 +3003,9 @@ function renderNetflixRows() {
     const end = Math.min(rowIdx + RBATCH, rowsArr.length);
     for (; rowIdx < end; rowIdx++) {
       const [catName, items] = rowsArr[rowIdx];
-      grid.appendChild(_buildRow(catName, items));
+      const row = grid.appendChild(_buildRow(catName, items));
+      const c = row.querySelector(".nrow-card"), s = c.parentNode;
+      s.scrollLeft = c.offsetLeft - s.offsetLeft - (s.clientWidth - c.offsetWidth) / 2;
     }
     if (rowIdx < rowsArr.length) {
       requestAnimationFrame(_renderBatch);
@@ -3036,7 +3039,7 @@ function render() {
     if (_qp) _qp.style.display = "";
     if (_rp) _rp.hidden = true;
     document.querySelectorAll(".quality-pill").forEach(
-      (p) => p.classList.toggle("quality-pill--active", p.dataset.q === S.quality)
+      (p) => p.classList.toggle("quality-pill--active", p.id === "favFilterBtn" ? S.favOnly : !S.favOnly && p.dataset.q === S.quality)
     );
   }
   const cats = S.type === "live" && S.country && window.PF_XT ? _categoriesFor("live").filter((c) => {
@@ -3046,7 +3049,7 @@ function render() {
   const catsForSelect = cats.filter((c) => !_isAdultCat(c) && !/vostfr/i.test(c));
   $("categorySelect").innerHTML = `<option value="">Toutes les catégories</option>` + catsForSelect.map((c) => `<option value="${esc(c)}"${c === S.cat ? " selected" : ""}>${esc(displayCat(c))}</option>`).join("");
   renderCatPills(cats);
-  const useNetflix = S.type !== "live" && !S.search && !S.quality && !S.cat;
+  const useNetflix = S.type !== "live" && !S.search && !S.quality && !S.cat && !S.favOnly;
   const grid = $("grid");
   if (grid) grid.className = useNetflix ? "netflix-rows" : S.type === "live" ? "grid grid--live" : "grid";
   S.shown[S.type] = PER_PAGE;
@@ -4206,6 +4209,7 @@ async function boot() {
     S.shown[S.type] = PER_PAGE;
     render();
   });
+  if ($("seriesPanel")) new MutationObserver(() => observeLazyImgs($("seriesPanel"))).observe($("seriesPanel"), { childList: true, subtree: true });
   (_m = $("seriesPanel")) == null ? void 0 : _m.addEventListener("click", (e) => {
     if (e.target === $("seriesPanel")) closePanel();
   });
