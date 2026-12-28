@@ -993,9 +993,9 @@ html,body{
 const GH  = './';
 // Identifiants Xtream : ceux de l'admin (xtream.js), jamais écrits ici.
 const _XC = (window.PF_XT && PF_XT.cfg()) || null;
-const XB  = _XC ? PF_XT.base(_XC) : 'http://flux.invalid';
+const XB  = _XC ? PF_XT.base(_XC) : '';
 const API = XB+'/player_api.php';
-const U   = _XC ? _XC.user : 'u', P = _XC ? _XC.pass : 'p';
+const U   = _XC ? _XC.user : '', P = _XC ? _XC.pass : '';
 const _xf = d => (window.PF_XT ? PF_XT.fix(d) : d);
 // TMDB — s inscrire gratuitement sur themoviedb.org pour une cle personnelle
 const TMDB_KEY = storeGet('tmdb_key','') || '2dca580c2a14b55200e784d157207b4d';
