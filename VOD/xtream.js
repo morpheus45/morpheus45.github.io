@@ -73,12 +73,33 @@
   }
   // Lit la config publiée par l'admin ; si elle a changé, recharge une fois
   // pour que les catalogues soient relus avec les nouveaux identifiants.
-  function sync() {
+  // La table n'est lisible que par un compte actif : on se sert de la session
+  // ouverte par auth.js (clé de /VOD/, puis clé par défaut utilisée par /VOD2.0/).
+  function jeton() {
+    var cles = ['pipsily_auth', 'sb-gwmuazostbbgroplnlql-auth-token'], i, s, r = null;
+    for (i = 0; i < cles.length; i++) {
+      try { s = JSON.parse(ls(cles[i]) || 'null'); } catch (e) { s = null; }
+      if (!s || !s.access_token) continue;
+      if (!s.expires_at || s.expires_at * 1000 > Date.now() + 10000) return { t: s.access_token, ok: true };
+      r = { t: s.access_token, ok: false };
+    }
+    return r;
+  }
+  var attente = null;
+  function sync(essai) {
     if (!w.fetch) return;
-    w.fetch(SB + '/rest/v1/app_config?key=in.(xtream,relay)&select=key,value', { headers: { apikey: AK, Authorization: 'Bearer ' + AK } })
+    essai = essai > 0 ? essai : 0;
+    var j = jeton();
+    if (!j || !j.ok) {
+      // Pas connecté : on garde le réglage déjà enregistré. Session périmée :
+      // auth.js la renouvelle au chargement, on repasse dans un instant.
+      if (j && essai < 30 && !attente) attente = setTimeout(function () { attente = null; sync(essai + 1); }, 1000);
+      return;
+    }
+    w.fetch(SB + '/rest/v1/app_config?key=in.(xtream,relay)&select=key,value', { headers: { apikey: AK, Authorization: 'Bearer ' + j.t } })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (rows) {
-        if (!rows) return;                       // erreur réseau / table absente : on garde l'existant
+        if (!rows || !rows.length) return;       // erreur réseau, accès refusé ou rien à lire : on garde l'existant
         var xt = null, rl = null, i;
         for (i = 0; i < rows.length; i++) { if (rows[i].key === 'xtream') xt = rows[i].value; else if (rows[i].key === 'relay') rl = rows[i].value; }
         ls(KR, rl && rl.url ? JSON.stringify({ url: rl.url }) : null);   // lu au moment de lire un flux, pas de rechargement
