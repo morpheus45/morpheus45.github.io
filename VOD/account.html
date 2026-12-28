@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PIPSILY — Mon compte</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap" />
+  <style>
+    *{ box-sizing:border-box; margin:0; padding:0 }
+    body{
+      min-height:100vh;
+      background:
+        radial-gradient(ellipse at 15% 0%,rgba(59,124,244,.12),transparent 40%),
+        radial-gradient(ellipse at 85% 0%,rgba(123,95,232,.10),transparent 40%),
+        #05080f;
+      font-family:'Outfit','Segoe UI',system-ui,-apple-system,sans-serif;
+      color:#eef4ff;
+    }
+    .topbar{
+      display:flex; align-items:center; gap:16px; padding:14px 20px;
+      background:rgba(5,8,15,.9); border-bottom:1px solid rgba(255,255,255,.08);
+      backdrop-filter:blur(20px);
+    }
+    .logo-text{
+      font-size:20px; font-weight:900;
+      background:linear-gradient(120deg,#7B5FE8,#38A8E8,#fff);
+      -webkit-background-clip:text; color:transparent;
+    }
+    .back-btn{
+      display:flex; align-items:center; gap:6px; padding:8px 14px; border-radius:10px;
+      border:1px solid rgba(255,255,255,.1); background:rgba(255,255,255,.05);
+      color:#7a9cc0; font-size:13px; font-weight:600; cursor:pointer; text-decoration:none;
+      transition:all .15s;
+    }
+        /* Survol sous garde : sur iOS, un premier toucher sur un element
+       porteur de :hover declenche le survol AU LIEU du clic. La passe de
+       correction de styles.css avait oublie les feuilles en ligne. */
+    @media (hover: hover){ .back-btn:hover{ background:rgba(255,255,255,.1); color:#eef4ff } }
+    .page{ max-width:600px; margin:0 auto; padding:24px 16px 80px }
+    .page-title{ font-size:22px; font-weight:800; margin-bottom:6px }
+    .page-sub{ font-size:13px; color:#7a9cc0; margin-bottom:24px }
+    .card{
+      background:rgba(12,20,34,.85); border:1px solid rgba(255,255,255,.08);
+      border-radius:18px; padding:20px; margin-bottom:16px;
+    }
+    .card-title{
+      font-size:13px; font-weight:800; text-transform:uppercase; letter-spacing:.08em;
+      color:#7a9cc0; margin-bottom:14px; display:flex; align-items:center; gap:8px;
+    }
+    .card-title::before{
+      content:''; width:3px; height:14px; border-radius:2px;
+      background:linear-gradient(180deg,#7B5FE8,#38A8E8); display:block;
+    }
+    .info-row{ display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid rgba(255,255,255,.05) }
+    .info-row:last-child{ border-bottom:none }
+    .info-label{ font-size:13px; color:#7a9cc0 }
+    .info-value{ font-size:13px; font-weight:600; color:#eef4ff }
+    .badge{
+      display:inline-flex; align-items:center; gap:4px;
+      padding:4px 10px; border-radius:999px; font-size:11px; font-weight:700;
+    }
+    .badge--active{ background:rgba(100,220,140,.15); color:#6ef7b0; border:1px solid rgba(100,220,140,.3) }
+    .badge--expired{ background:rgba(232,51,74,.15); color:#ff8899; border:1px solid rgba(232,51,74,.3) }
+    .badge--pending{ background:rgba(56,168,232,.12); color:#38A8E8; border:1px solid rgba(56,168,232,.3) }
+    .badge--admin{ background:rgba(59,124,244,.15); color:#82b4ff; border:1px solid rgba(59,124,244,.3) }
+    .device-item{
+      display:flex; align-items:center; justify-content:space-between; gap:12px;
+      padding:12px; border-radius:12px; background:rgba(255,255,255,.04);
+      border:1px solid rgba(255,255,255,.06); margin-bottom:8px;
+    }
+    .device-icon{ font-size:22px; flex-shrink:0 }
+    .device-info{ flex:1; min-width:0 }
+    .device-name{ font-size:13px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+    .device-meta{ font-size:11px; color:#7a9cc0; margin-top:2px }
+    .device-current{ font-size:10px; font-weight:700; color:#6ef7b0; margin-left:6px }
+    .device-fee{ font-size:12px; color:#38A8E8; font-weight:600; flex-shrink:0 }
+    label{ display:block; font-size:12px; font-weight:600; color:#7a9cc0;
+      margin-bottom:6px; letter-spacing:.03em; text-transform:uppercase }
+    /* select conservé pour rétrocompat mais masqué sur TV */
+    select{
+      width:100%; padding:12px 40px 12px 14px; border-radius:11px;
+      border:1px solid rgba(255,255,255,.14);
+      background:#0e1929 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24'%3E%3Cpath fill='%237a9cc0' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E") no-repeat right 12px center;
+      color:#eef4ff; font-size:15px; outline:none; margin-bottom:12px;
+      transition:border-color .2s, box-shadow .2s;
+      -webkit-appearance:none; appearance:none; cursor:pointer;
+      min-height:48px;
+    }
+    select:focus{ border-color:#7B5FE8; box-shadow:0 0 0 3px rgba(123,95,232,.2) }
+    select option{ background:#0c1422; color:#eef4ff }
+
+    /* ── Sélecteur région custom — remplace le <select> sur TV ── */
+    .rgn-btn{
+      width:100%; padding:13px 44px 13px 16px; border-radius:11px;
+      border:1px solid rgba(255,255,255,.14); background:#0e1929;
+      color:#eef4ff; font-size:15px; text-align:left; cursor:pointer;
+      min-height:48px; position:relative; margin-bottom:6px;
+      display:flex; align-items:center; justify-content:space-between;
+    }
+    .rgn-btn:focus{ outline:3px solid #7B5FE8; outline-offset:2px }
+    .rgn-arrow{ color:#7a9cc0; font-size:18px; flex-shrink:0 }
+    .rgn-list{
+      max-height:260px; overflow-y:auto; border-radius:12px;
+      border:1px solid rgba(255,255,255,.12); background:#0c1422;
+      margin-bottom:12px; display:none;
+    }
+    .rgn-list.open{ display:block }
+    .rgn-item{
+      width:100%; padding:13px 16px; border:none; background:transparent;
+      color:#eef4ff; font-size:14px; text-align:left; cursor:pointer;
+      border-bottom:1px solid rgba(255,255,255,.05); display:block;
+    }
+    .rgn-item:last-child{ border-bottom:none }
+    .rgn-item:focus{ background:rgba(123,95,232,.18); outline:none }
+    @media (hover: hover){ .rgn-item:hover{ background:rgba(123,95,232,.18); outline:none } }
+    .rgn-item.active{ color:#7B5FE8; font-weight:700 }
+    .rgn-item.active::after{ content:" ✓"; opacity:.7 }
+    input[type=password], input[type=text]{
+      width:100%; padding:12px 14px; border-radius:11px;
+      border:1px solid rgba(255,255,255,.1); background:rgba(255,255,255,.06);
+      color:#eef4ff; font-size:15px; outline:none; margin-bottom:12px;
+      transition:border-color .2s, box-shadow .2s;
+    }
+    input:focus{ border-color:#7B5FE8; box-shadow:0 0 0 3px rgba(123,95,232,.2) }
+    .btn{ padding:12px 20px; border-radius:12px; border:none; cursor:pointer;
+      font-size:14px; font-weight:700; transition:all .15s }
+    .btn-primary{ background:linear-gradient(135deg,#7B5FE8,#38A8E8); color:#fff; box-shadow:0 4px 16px rgba(123,95,232,.25) }
+    .btn-secondary{ background:rgba(255,255,255,.08); color:#eef4ff; border:1px solid rgba(255,255,255,.12) }
+    .btn-danger{ background:rgba(123,95,232,.15); color:#ff8899; border:1px solid rgba(123,95,232,.3) }
+    @media (hover: hover){ .btn:hover{ opacity:.85 } }
+    .btn:active{ transform:scale(.97) }
+    .btn:disabled{ opacity:.5; cursor:default; transform:none }
+    .pin-row{ display:flex; gap:10px; align-items:flex-end }
+    .pin-row input{ flex:1; margin-bottom:0 }
+    .msg{ margin-top:12px; padding:10px 14px; border-radius:10px; font-size:13px;
+      display:none; line-height:1.5 }
+    .msg--success{ background:rgba(100,220,140,.1); border:1px solid rgba(100,220,140,.3); color:#7ef7b0 }
+    .msg--error{ background:rgba(232,51,74,.12); border:1px solid rgba(232,51,74,.3); color:#ff8899 }
+    .logout-wrap{ text-align:center; margin-top:8px }
+    .btn-logout{ background:transparent; border:1px solid rgba(255,255,255,.12);
+      color:#7a9cc0; padding:12px 32px; border-radius:12px; cursor:pointer;
+      font-size:14px; font-weight:600 }
+    @media (hover: hover){ .btn-logout:hover{ color:#eef4ff; border-color:rgba(255,255,255,.25) } }
+    .loading{ text-align:center; padding:40px; color:#7a9cc0; font-size:14px }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <a href="./index.html" class="back-btn">← Retour</a>
+    <img src="./logo.svg" alt="PIPSILY" style="height:34px;width:auto;display:block;filter:drop-shadow(0 0 8px rgba(123,111,232,.35))" />
+  </div>
+
+  <div class="page">
+    <div class="page-title">Mon compte</div>
+    <div class="page-sub">Gérez votre abonnement et vos paramètres</div>
+
+    <div id="pageContent" class="loading">Chargement…</div>
+  </div>
+
+  <!-- Chargement adapté au moteur — même principe que index.html : le WebView
+       AOSP des autoradios est figé en Chrome 61 et ne parse pas « ?. ». Une seule
+       occurrence casse tout le fichier, donc on sert à ces moteurs les versions
+       transpilées de legacy/. Les moteurs récents chargent les mêmes fichiers
+       qu'avant. Version supabase pinée : legacy/supabase.js vient de la même. -->
+  <script>
+  (function(){
+    var moderne = false;
+    try { new Function("var o = {}; return o?.x;"); moderne = true; } catch (e) {}
+    var srcs = moderne
+      ? ["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.114.0/dist/umd/supabase.min.js", "./auth.js"]
+      : ["legacy/supabase.js", "legacy/auth.js"];
+    for (var i = 0; i < srcs.length; i++)
+      document.write('<scr' + 'ipt src="' + srcs[i] + '"></scr' + 'ipt>');
+  })();
+  </script>
+  <script>
+    const A = window.PIPSILY_AUTH || {};
+    const _esc = s => String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    if(!A.getSession){ document.body.innerHTML = '<div style="padding:40px;color:#ff8899;font-family:sans-serif">⚠ Service non disponible — rechargez la page.</div>'; throw new Error("PIPSILY_AUTH manquant"); }
+
+    async function load(){
+      const session = await A.getSession();
+      if(!session){ window.location.href = "./login.html"; return; }
+
+      const sub  = await A.checkSubscription(session.user.id);
+      const prof = sub;
+
+      const { data: devs } = A.supabase
+        ? await A.supabase.from("devices").select("*").eq("user_id", session.user.id).order("created_at")
+        : { data: [] };
+
+      renderPage(session, prof, devs || []);
+    }
+
+    function statusBadge(prof){
+      if(prof.plan === "admin")      return '<span class="badge badge--admin">⚡ Admin</span>';
+      if(prof.plan === "unlimited")  return '<span class="badge badge--active">∞ Illimité</span>';
+      if(prof.ok)                    return '<span class="badge badge--active">✓ Actif</span>';
+      if(prof.subscription_expires_at) return '<span class="badge badge--expired">Expiré</span>';
+      return '<span class="badge badge--pending">⏳ En attente</span>';
+    }
+
+    function fmtDate(iso){
+      if(!iso) return "—";
+      return new Date(iso).toLocaleDateString("fr-FR",{ day:"2-digit", month:"long", year:"numeric" });
+    }
+
+    function deviceIcon(name){
+      if(!name) return "📱";
+      if(/TV|tv/i.test(name))   return "📺";
+      if(/Android/i.test(name)) return "📱";
+      if(/iOS|iPhone|iPad/i.test(name)) return "📱";
+      if(/Mac/i.test(name))     return "💻";
+      if(/PC|Windows/i.test(name)) return "🖥";
+      return "📱";
+    }
+
+    function renderPage(session, prof, devs){
+      const currentDevice = A.getDeviceId();
+      const expiresAt = prof.subscription_expires_at ? new Date(prof.subscription_expires_at) : null;
+      document.getElementById("pageContent").innerHTML = `
+
+        <!-- Accès -->
+        <div class="card">
+          <div class="card-title">Mon accès</div>
+          <div class="info-row">
+            <span class="info-label">Statut</span>
+            <span>${statusBadge(prof)}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">E-mail</span>
+            <span class="info-value">${_esc(session.user.email)}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Plan</span>
+            <span class="info-value">${prof.plan === "admin" ? "Administrateur" : prof.plan === "unlimited" ? "Illimité" : prof.ok ? "Accès validé" : "En attente de validation"}</span>
+          </div>
+          ${expiresAt ? `
+          <div class="info-row">
+            <span class="info-label">Valable jusqu'au</span>
+            <span class="info-value">${fmtDate(expiresAt)}</span>
+          </div>` : ""}
+        </div>
+
+        ${prof.ok ? "" : `
+        <!-- En attente de validation -->
+        <div class="card">
+          <div class="card-title">⏳ En attente de validation</div>
+          <p style="font-size:13px;color:#7a9cc0;line-height:1.6">
+            Votre compte a bien été créé. L'accès (gratuit) sera activé dès que l'administrateur aura validé votre inscription.
+          </p>
+        </div>
+        `}
+
+        <!-- Appareils -->
+        <div class="card">
+          <div class="card-title">Mes appareils (${devs.length}/${prof.plan==="admin" ? "∞" : prof.plan==="unlimited" ? 3 : 1})</div>
+          <div id="deviceList">
+            ${devs.length === 0 ? '<p style="color:#7a9cc0;font-size:13px">Aucun appareil enregistré.</p>' :
+              devs.map(d => `
+                <div class="device-item">
+                  <span class="device-icon">${deviceIcon(d.device_name)}</span>
+                  <div class="device-info">
+                    <div class="device-name">${_esc(d.device_name) || "Appareil"}
+                      ${d.device_id === currentDevice ? '<span class="device-current">● Cet appareil</span>' : ""}
+                    </div>
+                    <div class="device-meta">Ajouté le ${fmtDate(d.created_at)} · Vu le ${fmtDate(d.last_seen)}</div>
+                  </div>
+                </div>`).join("")
+            }
+          </div>
+        </div>
+
+        <!-- Ma région -->
+        <div class="card">
+          <div class="card-title">Ma région (TV Live)</div>
+          <p style="font-size:13px;color:#7a9cc0;margin-bottom:14px;line-height:1.5">
+            Choisissez votre région pour n'afficher que les chaînes régionales
+            correspondantes (ex : France 3 Bretagne, BFM Paris…).
+            Laissez sur <strong style="color:#eef4ff">Toutes les régions</strong> pour tout voir.
+          </p>
+          <label>Votre région</label>
+
+          <!-- Sélecteur custom (TV-friendly, D-pad navigable) -->
+          <button class="rgn-btn" id="rgnToggleBtn" type="button">
+            <span id="rgnCurrentLabel">Toutes les régions</span>
+            <span class="rgn-arrow">▾</span>
+          </button>
+          <div class="rgn-list" id="rgnList"></div>
+
+          <!-- select natif conservé en repli (invisible, pour les navigateurs qui le supportent bien) -->
+          <select id="regionSelect" onchange="saveRegion(this.value)" style="display:none">
+            <option value="">Toutes les régions</option>
+          </select>
+
+          <div class="msg" id="regionMsg"></div>
+        </div>
+
+
+        <!-- Code parental -->
+        <div class="card">
+          <div class="card-title">🔞 Contrôle parental</div>
+          <p style="font-size:13px;color:#7a9cc0;margin-bottom:14px;line-height:1.5">
+            Protège les contenus adultes avec un code PIN.<br>
+            Le verrou se réactive automatiquement à chaque fermeture de l'application.
+          </p>
+          <div id="pinSection"></div>
+          <div class="msg" id="pinMsg"></div>
+        </div>
+
+        <!-- Mot de passe -->
+        <div class="card">
+          <div class="card-title">Sécurité</div>
+          <div id="oldPwBox"${byMail(session) ? ' style="display:none"' : ''}>
+            <label>Mot de passe actuel</label>
+            <input type="password" id="oldPwInput" autocomplete="new-password" placeholder="Mot de passe actuel" />
+          </div>
+          <label>Nouveau mot de passe</label>
+          <input type="password" id="newPwInput" autocomplete="new-password" placeholder="8 caractères minimum" minlength="8" />
+          <button class="btn btn-primary" onclick="changePw()">Changer le mot de passe</button>
+          <div class="msg" id="pwMsg"></div>
+        </div>
+
+        <!-- Interface (tous appareils) -->
+        <div class="card" id="ifaceCard" style="display:none">
+          <div class="card-title">Interface</div>
+          <label>Choisissez l'apparence de l'application</label>
+          <select id="ifaceSelect">
+            <option value="xstream">PIPSILY Xstream (par défaut)</option>
+            <option value="cosmos">Cosmos TV (style Google TV)</option>
+            <option value="nova">Nova (TV, visuel moderne)</option>
+            <option value="bobine">Bobine (TV, table de montage)</option>
+            <option value="vertige">Vertige (TV, carrousel 3D)</option>
+            <option value="halo">HALO (TV, boussole et anneaux 3D)</option>
+            <option value="halo2">SINGULARITY (TV, espace 3D et tour d'anneaux)</option>
+          </select>
+          <button class="btn btn-primary" onclick="applyIface()">Appliquer</button>
+          <div class="msg" id="ifaceMsg"></div>
+        </div>
+
+        <!-- Déconnexion -->
+        <div class="logout-wrap">
+          <button class="btn-logout" onclick="logout()">Se déconnecter</button>
+        </div>
+      `;
+
+      // Interface : carte visible sur TOUS les appareils (le choix s'applique partout)
+      try{
+        const card = document.getElementById("ifaceCard");
+        // Un moteur qui ne parse pas l'optional chaining ne peut pas afficher
+        // Cosmos : son script est d'un seul tenant et rend une page vide. On
+        // n'offre donc pas le choix — c'était le piège le plus grave de
+        // l'autoradio : cette carte apparaissait EN PREMIER dans les réglages,
+        // et la choisir rendait l'application inutilisable pour de bon.
+        let _moderneIface = false;
+        try { new Function("var o = {}; return o?.x;"); _moderneIface = true; } catch(e) {}
+        if(card && !_moderneIface){ card.style.display = "none"; }
+        else if(card){
+          card.style.display = "";
+          card.parentNode.prepend(card);   // l'afficher EN PREMIER dans les réglages
+          const sel = document.getElementById("ifaceSelect");
+          const _theme = localStorage.getItem("pf_theme");
+          const _isTV = /AndroidTV|GoogleTV|SmartTV/i.test(navigator.userAgent)
+                     || /\bTV\b/.test(navigator.userAgent)
+                     || window.PIPSILY_NATIVE === "android_tv";
+          // Cosmos si choisi, ou par défaut sur TOUTES les TV
+          if(sel) sel.value = (_theme === "nova" || _theme === "bobine" || _theme === "vertige" || _theme === "halo" || _theme === "halo2") ? _theme : (_theme === "cosmos" || (_theme === null && _isTV)) ? "cosmos" : "xstream";
+        }
+      }catch(e){}
+
+      // Initialiser le PIN parental
+      initPinSection();
+
+      // Ouverte depuis un thème TV pour un code oublié (#code) : seule la carte du contrôle parental est montrée
+      if(location.hash === "#code"){
+        const keep = document.getElementById("pinSection").parentNode;
+        document.querySelectorAll("#pageContent > .card, .logout-wrap").forEach(el => { if(el !== keep) el.style.display = "none"; });
+        const pw = document.getElementById("pinPw");
+        if(pw) pw.focus();
+      }
+
+      // Pré-sélectionner la région
+      initRegionSelect();
+
+      window._userId = session.user.id;
+    }
+
+    // ── Contrôle parental (PIN localStorage, verrou sessionStorage) ──────────
+    function initPinSection(){
+      const sec = document.getElementById("pinSection");
+      if(!sec) return;
+      const hasPin = !!localStorage.getItem("pipsily_adult_pin");
+      if(!hasPin){
+        sec.innerHTML =
+          '<label>Créer un code PIN (4 à 6 chiffres)</label>' +
+          '<input type="password" id="pinNew" inputmode="numeric" maxlength="6" placeholder="••••" />' +
+          '<label style="margin-top:4px">Confirmer le code</label>' +
+          '<input type="password" id="pinConfirm" inputmode="numeric" maxlength="6" placeholder="••••" style="margin-bottom:14px" />' +
+          '<button class="btn btn-primary" onclick="createPin()" style="width:100%">🔒 Activer le contrôle parental</button>';
+      } else {
+        sec.innerHTML =
+          '<div style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;background:rgba(100,220,140,.08);border:1px solid rgba(100,220,140,.2);margin-bottom:14px">' +
+            '<span style="font-size:20px">🔒</span>' +
+            '<span style="font-size:13px;color:#6ef7b0;font-weight:600">Contrôle parental actif</span>' +
+          '</div>' +
+          '<label>Code actuel</label>' +
+          '<input type="password" id="pinOld" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="Code actuel" />' +
+          '<label>Nouveau code (4 à 6 chiffres)</label>' +
+          '<input type="password" id="pinNew" inputmode="numeric" maxlength="6" placeholder="Nouveau code" style="margin-bottom:14px" />' +
+          '<div style="display:flex;gap:10px">' +
+            '<button class="btn btn-primary" onclick="changePin()" style="flex:1">Modifier le code</button>' +
+            '<button class="btn btn-danger" onclick="deletePin()" style="flex-shrink:0">Supprimer</button>' +
+          '</div>' +
+          '<form onsubmit="forgotPin();return false" style="margin-top:18px;padding-top:16px;border-top:1px solid rgba(255,255,255,.08)">' +
+            '<label>Code oublié : mot de passe du compte</label>' +
+            // new-password : le navigateur ne doit pas remplir ce champ tout seul avec le mot de passe enregistré, il doit être tapé
+            '<input type="password" id="pinPw" autocomplete="new-password" placeholder="Mot de passe du compte" />' +
+            '<button class="btn btn-secondary" id="pinPwBtn" style="width:100%">Effacer le code oublié</button>' +
+          '</form>';
+      }
+    }
+
+    // Modifier ou supprimer le code demande le code actuel : 3 essais, puis une minute d'attente
+    // (pf_pin_w = « essais ratés|fin de l'attente », gardé sur l'appareil et partagé avec les thèmes TV).
+    function pinCheck(msg){
+      const old = document.getElementById("pinOld").value.trim(), now = Date.now();
+      const w = String(localStorage.getItem("pf_pin_w") || "0|0").split("|").map(Number);
+      const wait = Math.ceil((w[1] - now) / 1000), n = (w[0] || 0) + 1;
+      if(wait > 0){ showMsg(msg,"error","Trop d'essais : nouvel essai dans " + wait + " s."); return false; }
+      if(!old){ showMsg(msg,"error","Saisissez le code actuel."); return false; }
+      if(old === localStorage.getItem("pipsily_adult_pin")){ localStorage.setItem("pf_pin_w","0|0"); return true; }
+      localStorage.setItem("pf_pin_w", n > 2 ? "0|" + (now + 60000) : n + "|0");
+      showMsg(msg,"error", n > 2 ? "3 essais ratés : nouvel essai dans 1 minute." : "Code actuel incorrect · essai " + n + " sur 3.");
+      return false;
+    }
+
+    // Vérifie sur place le mot de passe du compte, sans déconnecter l'appareil
+    async function pwOk(pw, msg){
+      let r;
+      try{
+        const session = await A.getSession();
+        r = session ? await A.signIn(session.user.email, pw) : { error: { message: "session" } };
+      }catch(e){ r = { error: { message: String(e) } }; }
+      if(r && !r.error) return true;
+      showMsg(msg,"error", /invalid/i.test(r && r.error.message || "") ? "Mot de passe incorrect." : "Vérification impossible pour le moment. Réessayez.");
+      return false;
+    }
+
+    // Code oublié : le mot de passe du compte efface le code.
+    async function forgotPin(){
+      const msg = document.getElementById("pinMsg"), btn = document.getElementById("pinPwBtn");
+      const pw = document.getElementById("pinPw").value;
+      if(!pw){ showMsg(msg,"error","Saisissez le mot de passe du compte."); return; }
+      btn.disabled = true;
+      const ok = await pwOk(pw, msg);
+      btn.disabled = false;
+      if(!ok) return;
+      localStorage.removeItem("pipsily_adult_pin");
+      localStorage.removeItem("pf_pin_w");
+      sessionStorage.removeItem("pipsily_adult_unlocked");
+      showMsg(msg,"success","✓ Code parental effacé. Vous pouvez en créer un nouveau.");
+      setTimeout(() => initPinSection(), 800);
+    }
+
+    function createPin(){
+      const pin  = document.getElementById("pinNew").value.trim();
+      const conf = document.getElementById("pinConfirm").value.trim();
+      const msg  = document.getElementById("pinMsg");
+      if(!/^\d{4,6}$/.test(pin)){ showMsg(msg,"error","Le code doit contenir 4 à 6 chiffres."); return; }
+      if(pin !== conf){ showMsg(msg,"error","Les deux codes ne correspondent pas."); return; }
+      localStorage.setItem("pipsily_adult_pin", pin);
+      showMsg(msg,"success","✓ Code parental activé !");
+      setTimeout(() => initPinSection(), 800);
+    }
+
+    function changePin(){
+      const pin = document.getElementById("pinNew").value.trim();
+      const msg = document.getElementById("pinMsg");
+      if(!/^\d{4,6}$/.test(pin)){ showMsg(msg,"error","Le code doit contenir 4 à 6 chiffres."); return; }
+      if(!pinCheck(msg)) return;
+      localStorage.setItem("pipsily_adult_pin", pin);
+      sessionStorage.removeItem("pipsily_adult_unlocked");
+      document.getElementById("pinOld").value = document.getElementById("pinNew").value = "";
+      showMsg(msg,"success","✓ Code parental modifié.");
+    }
+
+    function deletePin(){
+      const msg = document.getElementById("pinMsg");
+      if(!pinCheck(msg)) return;
+      localStorage.removeItem("pipsily_adult_pin");
+      sessionStorage.removeItem("pipsily_adult_unlocked");
+      showMsg(msg,"success","Code parental supprimé.");
+      setTimeout(() => initPinSection(), 800);
+    }
+
+    // Arrivée par le lien « mot de passe oublié » reçu par e-mail (noté par login.html) : l'ancien n'est pas demandé, une seule fois
+    function byMail(session){ return !!session && sessionStorage.getItem("pf_pw_mail") === session.user.id; }
+
+    async function changePw(){
+      const old = document.getElementById("oldPwInput"), neu = document.getElementById("newPwInput"), pw = neu.value;
+      const msg = document.getElementById("pwMsg");
+      if(pw.length < 8){ showMsg(msg, "error", "8 caractères minimum."); return; }
+      if(!A.supabase){ showMsg(msg, "error", "⚙️ Supabase non configuré."); return; }
+      if(!byMail(await A.getSession())){
+        if(!old.value){ showMsg(msg, "error", "Saisissez le mot de passe actuel."); return; }
+        if(!await pwOk(old.value, msg)) return;
+      }
+      const { error } = await A.supabase.auth.updateUser({ password: pw });
+      if(error){ showMsg(msg, "error", error.message); return; }
+      sessionStorage.removeItem("pf_pw_mail");
+      document.getElementById("oldPwBox").style.display = "";
+      old.value = neu.value = "";
+      showMsg(msg, "success", "✓ Mot de passe mis à jour.");
+    }
+
+    async function logout(){
+      await A.signOut();
+      window.location.href = "./login.html";
+    }
+
+    // ── Bascule d'interface (Xstream ↔ Cosmos TV) — n'affecte que l'apparence ──
+    function applyIface(){
+      const sel = document.getElementById("ifaceSelect");
+      const choice = sel && (sel.value === "cosmos" || sel.value === "nova" || sel.value === "bobine" || sel.value === "vertige" || sel.value === "halo" || sel.value === "halo2") ? sel.value : "xstream";
+      try{ localStorage.setItem("pf_theme", choice); }catch(e){}
+      const msg = document.getElementById("ifaceMsg");
+      if(msg){ msg.style.color = "#7CE2A8"; msg.textContent = "Interface appliquée — ouverture…"; }
+      // index.html route automatiquement vers la bonne interface selon pf_theme
+      setTimeout(() => { window.location.href = "./index.html"; }, 500);
+    }
+
+    function showMsg(el, type, text){
+      el.className = `msg msg--${type}`;
+      el.textContent = text;
+      el.style.display = "block";
+      setTimeout(() => { el.style.display = "none"; }, 4000);
+    }
+
+    function saveRegion(value){
+      if(value) localStorage.setItem("pipsily_region", value);
+      else      localStorage.removeItem("pipsily_region");
+      const msg = document.getElementById("regionMsg");
+      showMsg(msg, "success", value
+        ? `✓ Région enregistrée : ${value}. Relancez l'app pour appliquer.`
+        : "✓ Filtre régional désactivé. Toutes les chaînes seront affichées.");
+    }
+
+    // Régions françaises de repli — affichées si le flux live n'a pas encore été analysé
+    const _STATIC_REGIONS = [
+      "Alsace","Aquitaine","Auvergne","Bourgogne","Bretagne",
+      "Centre","Champagne-Ardenne","Corse","Franche-Comté",
+      "Languedoc-Roussillon","Limousin","Lorraine","Midi-Pyrénées",
+      "Nord-Pas-de-Calais","Normandie","Pays de la Loire","Picardie",
+      "Poitou-Charentes","Provence-Alpes-Côte d'Azur","Rhône-Alpes",
+      "Grand Est","Hauts-de-France","Île-de-France","Nouvelle-Aquitaine",
+      "Occitanie","Auvergne-Rhône-Alpes","Bourgogne-Franche-Comté",
+      "Centre-Val de Loire","Normandie",
+      // Grandes villes (BFM régionales)
+      "Paris","Lyon","Marseille","Bordeaux","Toulouse","Lille",
+      "Rennes","Nantes","Strasbourg","Montpellier","Nice",
+      // DOM-TOM
+      "Guadeloupe","Martinique","Guyane","La Réunion","Mayotte"
+    ];
+
+    // ── Sélecteur région custom (TV-friendly, D-pad navigable) ──────────────
+    function initRegionSelect(){
+      const toggleBtn   = document.getElementById("rgnToggleBtn");
+      const listEl      = document.getElementById("rgnList");
+      const labelEl     = document.getElementById("rgnCurrentLabel");
+      const hiddenSel   = document.getElementById("regionSelect");
+      if(!toggleBtn || !listEl) return;
+
+      const saved = localStorage.getItem("pipsily_region") || "";
+
+      // Toujours utiliser la liste statique dans Mon compte.
+      // pipsily_available_regions peut contenir des noms de chaînes corrompus
+      // si le flux IPTV a des préfixes "- ". La liste statique est toujours fiable.
+      const list = _STATIC_REGIONS;
+
+      // Dédupliquer
+      const seen = new Set();
+      const items = [{ label:"Toutes les régions", value:"" }];
+      list.forEach(name => {
+        const key = name.toLowerCase();
+        if(seen.has(key)) return;
+        seen.add(key);
+        items.push({ label: name.charAt(0).toUpperCase() + name.slice(1), value: name });
+      });
+
+      // Afficher le label courant
+      const cur = items.find(i => i.value === saved) || items[0];
+      labelEl.textContent = cur.label;
+
+      // Peupler la liste
+      listEl.innerHTML = "";
+      items.forEach(item => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "rgn-item" + (item.value === saved ? " active" : "");
+        btn.textContent = item.label;
+        btn.dataset.val = item.value;
+        btn.onclick = () => {
+          saveRegion(item.value);
+          labelEl.textContent = item.label;
+          listEl.querySelectorAll(".rgn-item").forEach(b =>
+            b.classList.toggle("active", b.dataset.val === item.value)
+          );
+          listEl.classList.remove("open");
+          toggleBtn.querySelector(".rgn-arrow").textContent = "▾";
+          toggleBtn.focus();
+        };
+        listEl.appendChild(btn);
+      });
+
+      // Toggle ouverture/fermeture
+      toggleBtn.onclick = () => {
+        const isOpen = listEl.classList.toggle("open");
+        toggleBtn.querySelector(".rgn-arrow").textContent = isOpen ? "▴" : "▾";
+        if(isOpen){
+          // Focus sur l'item actif ou le premier
+          const active = listEl.querySelector(".rgn-item.active") || listEl.querySelector(".rgn-item");
+          if(active) active.focus();
+        }
+      };
+
+      // Fermer si clic en dehors
+      document.addEventListener("click", e => {
+        if(!toggleBtn.contains(e.target) && !listEl.contains(e.target)){
+          listEl.classList.remove("open");
+          toggleBtn.querySelector(".rgn-arrow").textContent = "▾";
+        }
+      });
+
+      // Navigation D-pad / clavier dans la liste
+      listEl.addEventListener("keydown", e => {
+        const btns = [...listEl.querySelectorAll(".rgn-item")];
+        const idx  = btns.indexOf(document.activeElement);
+        if(e.key === "ArrowDown"){ e.preventDefault(); var _nb=btns[Math.min(idx+1,btns.length-1)]; if(_nb) _nb.focus(); }
+        if(e.key === "ArrowUp")  { e.preventDefault();
+          if(idx <= 0){ listEl.classList.remove("open"); toggleBtn.querySelector(".rgn-arrow").textContent="▾"; toggleBtn.focus(); }
+          else { var _pb=btns[idx-1]; if(_pb) _pb.focus(); }
+        }
+        if(e.key === "Escape"||e.key === "GoBack"){ listEl.classList.remove("open"); toggleBtn.querySelector(".rgn-arrow").textContent="▾"; toggleBtn.focus(); }
+      });
+    }
+
+    load();
+  </script>
+</body>
+</html>
