@@ -912,15 +912,36 @@ function preparePlutoUrl(url){
     "&deviceMake=web&deviceModel=web&deviceType=web&deviceVersion=unknown" +
     "&includeExtendedEvents=false&marketingRegion=FR&sid=&userId=";
 }
-function isFav(item){ return getFavs().some(x => x.key === itemKey(item)); }
+// Favoris qui désignent cet item, y compris rangés par l'interface TV (sync.js)
+function favsOf(item){ return PF_SYNC.favs(getFavs(), item, itemKey(item)); }
+function isFav(item){ return favsOf(item).length > 0; }
+
+// Reçu d'un autre appareil (sync.js) : relire, puis mettre à jour les cœurs et la rangée « Poursuivre »
+window.addEventListener("pf-sync", () => {
+  _invalidateCache();
+  _favVersion++;
+  if(!S.vod.length && !S.series.length) return;   // catalogue pas encore là : l'affichage à venir lira les bonnes listes
+  const num = k => String(k).split("||", 2).join("||");
+  const favs = new Set(getFavs().map(f => num(f.key || f.k)));
+  document.querySelectorAll("[data-key] .fav-btn, [data-key] .nrow-fav").forEach(b => {
+    const k = b.closest("[data-key]").dataset.key;
+    if(!k.startsWith("live")) b.classList.toggle("is-fav", favs.has(num(k)));
+  });
+  if(S.favOnly) renderGrid(true);
+  renderPoursuivreRow();
+});
+
+// Film : la plus récente de ses deux entrées (rangée par numéro, ou par clé longue)
+function _progOf(item){
+  const prog = getProg(), a = prog[itemKey(item)], b = prog[String(item.id || item.stream_id || "")];
+  return a && b ? ((b.ts || 0) >= (a.ts || 0) ? b : a) : a || b;
+}
 
 // Progression de visionnage (0–1) — fonctionne avec les deux clés (PipPlayer + AVPlayer iOS)
 function getWatchPct(item){
-  const prog = getProg();
-  const k1   = itemKey(item);                              // clé AVPlayer iOS
-  if(prog[k1]?.pct > 0) return prog[k1].pct;
-  const k2 = String(item.id || item.stream_id || "");     // clé PipPlayer VOD
-  if(k2 && prog[k2]?.t > 0 && prog[k2]?.d > 0) return prog[k2].t / prog[k2].d;
+  const e  = _progOf(item), k2 = String(item.id || item.stream_id || "");
+  if(e?.t > 0 && e.d > 0) return e.t / e.d;
+  if(e?.pct > 0) return e.pct > 1 ? e.pct / 100 : e.pct;   // l'interface TV compte de 0 à 100
   // Séries : progression du dernier épisode regardé (stockée sous "seriesId||SxxExx")
   if(item.type === "series" && k2) return _getSeriesPctMap()[k2]?.pct || 0;
   return 0;
@@ -928,12 +949,7 @@ function getWatchPct(item){
 
 // Timestamp de la dernière session (pour trier "Continuer à regarder")
 function getWatchTs(item){
-  const prog = getProg();
-  const k1   = itemKey(item);
-  if(prog[k1]?.ts) return prog[k1].ts;
-  const k2 = String(item.id || item.stream_id || "");
-  if(k2 && prog[k2]?.ts) return prog[k2].ts;
-  return 0;
+  return _progOf(item)?.ts || 0;
 }
 
 // "Ne plus suivre" : efface la progression (film, ou TOUS les épisodes d'une
@@ -955,12 +971,9 @@ function forgetItemX(item){
   if(typeof renderPoursuivreRow === "function") renderPoursuivreRow();
 }
 function toggleFav(item){
-  const favs = getFavs();
-  const key  = itemKey(item);
-  const idx  = favs.findIndex(x => x.key === key);
-  if(idx >= 0) favs.splice(idx, 1);
-  else favs.unshift({ key, item, at: Date.now() });
-  _cacheF = favs.slice(0, 500);             // mettre à jour le cache
+  const key = itemKey(item), old = favsOf(item);
+  _cacheF = (old.length ? getFavs().filter(x => !old.includes(x))
+                        : [{ key, item, at: Date.now() }, ...getFavs()]).slice(0, 500);   // mettre à jour le cache
   storeSet(STORE.favorites, _cacheF);
   _favVersion++;                            // invalide le cache filtered() (vue « Favoris »)
   const fav = isFav(item);
@@ -4231,9 +4244,8 @@ function _renderPoursuivreRowInner(){
   } else {
     const all = type === "vod" ? S.vod : S.live;
     inProgress = all.map(item => {
-      const k1 = itemKey(item), k2 = String(item.id || item.stream_id || "");
-      const en = prog[k1] || prog[k2];
-      const rawPct = en?.pct || (en?.t > 0 && en?.d > 0 ? en.t / en.d : 0);
+      const en = _progOf(item);
+      const rawPct = en?.t > 0 && en?.d > 0 ? en.t / en.d : en?.pct || 0;
       const pct = rawPct > 1 ? rawPct / 100 : rawPct; // normalise format player.js (0-100) → fraction
       return { item, pct, ts: en?.ts || 0 };
     }).filter(x => x.pct > 0.03 && x.pct < 0.97 && x.ts > 0 && !_hideXXXItem(x.item))
@@ -4246,7 +4258,11 @@ function _renderPoursuivreRowInner(){
   // S.series / S.live, ils n'ont jamais traversé appPolicyFilter au chargement.
   // Sans ce passage, les favoris d'avant la restriction — et ceux d'un adulte
   // sur le même appareil — resteraient visibles ET lisibles.
-  const favEntries = getFavs().filter(f => f && f.item);
+  // Un favori posé sur la TV y est rangé autrement : on relit le titre dans le catalogue, par son numéro.
+  const cat = {}, favNum = f => String(f?.key || f?.k || "").split("||");
+  getFavs().forEach(f => { if(favNum(f)[0] === type) cat[favNum(f)[1]] = null; });
+  (type === "series" ? S.series : S.vod).forEach(x => { if(x.id in cat) cat[x.id] = x; });
+  const favEntries = getFavs().map(f => ({ item: cat[favNum(f)[1]] || (f?.item?.type ? f.item : null) })).filter(f => f.item);
   const favAutorises = new Set(appPolicyFilter(favEntries.map(f => f.item)));
   const favItems = favEntries
     .filter(f => {
@@ -4471,6 +4487,7 @@ async function boot(){
     S._userId  = auth.session?.user?.id || "err";
     S._isAdmin = auth.sub.plan === "admin" || (auth.session?.user?.email||"").toLowerCase() === (window.PIPSILY_AUTH.ADMIN_EMAIL||"").toLowerCase();
     S._unlim   = auth.sub.unlimited;
+    PF_SYNC.start(auth);   // favoris et reprise partagés entre appareils
     // Restriction de contenu du compte, lue avant tout chargement de catalogue.
     S._contentPolicy = (auth.sub && auth.sub.content_policy === "kids") ? "kids" : "all";
 

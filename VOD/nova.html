@@ -36,6 +36,7 @@
 })();
 </script>
 <script src="xtream.js?v=4"></script>
+<script src="sync.js?v=1"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <script>
@@ -834,12 +835,20 @@ function itemKey(i){
   const id = i.stream_id || i.series_id || '';
   return t + '||' + id + '||' + (i.title || '');
 }
-function isFav(i){const k=itemKey(i);return getFavs().some(x=>(x.key||x.k)===k);}
+// (favoris rangés par le téléphone compris : sync.js)
+function isFav(i){return PF_SYNC.favs(getFavs(),i,itemKey(i)).length>0;}
 function toggleFav(i){
-  const f=getFavs(),k=itemKey(i),ix=f.findIndex(x=>(x.key||x.k)===k);
-  if(ix>=0)f.splice(ix,1);else f.unshift({key:k,item:i,at:Date.now()});
-  storeSet(STORE.favs,f.slice(0,500));return isFav(i);
+  const L=getFavs(),k=itemKey(i),old=PF_SYNC.favs(L,i,k);
+  storeSet(STORE.favs,(old.length?L.filter(x=>!old.includes(x)):[{key:k,item:i,at:Date.now()},...L]).slice(0,500));
+  return !old.length;
 }
+// Reçu d'un autre appareil (sync.js) : relire ; accueil au repos → rangées à jour, même affiche
+window.addEventListener('pf-sync',()=>{
+  _cacheP=null;
+  if(S.sec==='home'&&S.zone==='hero'&&S.rows.length&&!document.hidden){
+    const h=S.heroItem;renderTabHome();if(h)setHero(h);
+  }   // sinon : à la prochaine ouverture de l'accueil, sans déranger la navigation en cours
+});
 function pushHist(i){
   if(!i||i.isLive)return;
   const h=getHist().filter(x=>(x.key||x.k)!==itemKey(i));
@@ -882,13 +891,20 @@ function resolveItem(entry){
   const id=favId(entry);
   if(id){
     // inclut les chaînes live (ex SyFy) → on récupère l'item du catalogue avec sa vraie image
-    const m=[...S.allVod,...S.allSeries,...S.liveItems].find(x=>String(x.stream_id)===id||String(x.series_id)===id);
+    // (dans SON type : films, séries et chaînes ont des numéros en commun)
+    const ty=String(entry.key||entry.k).split('||')[0];
+    const m=ty==='live'?S.liveItems.find(x=>(x.isGroup?x.variants:[x]).some(v=>String(v.stream_id)===id))
+      :ty==='series'?S.allSeries.find(x=>String(x.series_id)===id)
+      :S.allVod.find(x=>String(x.stream_id)===id);
     if(m)out=m;
   }
   if(!out){
     const it=(entry&&entry.item)||null;
     // blob stocké par l'autre interface : champ image parfois nommé stream_icon/cover…
     if(it&&!it.image)it.image=it.stream_icon||it.cover||it.poster||it.logo||'';
+    if(it&&!it.category)it.category=it.category_name||'';   // sans elle, une catégorie adulte passerait
+    // … et chaîne ou série non signalées comme telles : elles s'ouvriraient comme un film
+    if(it&&it.type&&it.type!=='vod'&&!it.isLive&&!it.series_id)return null;
     out=it;
   }
   if(!out)return null;
@@ -1837,7 +1853,7 @@ function applyGrid(){
   let items=S.gridAll;
   if(S.gridFilter)items=items.filter(i=>i.category===S.gridFilter);
   if(S.gridQuality)items=items.filter(i=>i.quality===S.gridQuality);
-  if(S.gridFavOnly){const favKeys=new Set(getFavs().map(f=>(f.key||f.k)));items=items.filter(i=>favKeys.has(itemKey(i)));}
+  if(S.gridFavOnly){const ok=new Set(getFavs().map(resolveItem).filter(Boolean).map(itemKey));items=items.filter(i=>ok.has(itemKey(i)));}
   // Une grille ne doit jamais afficher deux fois le meme titre.
   items=dedupeByTitle(items);
   if(S.gridSort==='recent')items=[...items].sort((a,b)=>Number(b.added)-Number(a.added));
@@ -3803,7 +3819,7 @@ setTimeout(()=>{$('loading').hidden=true;},25000);
   if(!_isTV && !_wantsCosmos){ location.replace('./index.html'); return; }
   // Auth identique à VOD : même Supabase, même session partagée (origine commune)
   if(window.PIPSILY_AUTH&&window.PIPSILY_AUTH.authGate){
-    try{ const a=await window.PIPSILY_AUTH.authGate(); if(!a) return; window._cosUser=a; }
+    try{ const a=await window.PIPSILY_AUTH.authGate(); if(!a) return; window._cosUser=a; PF_SYNC.start(a); }
     catch(e){ console.error('[PIPSILY] authGate:', e && e.message); location.replace('./login.html'); return; }
     // Session etablie : le tunnel peut monter. Pas avant — un tunnel bride
     // faisait pendre l'appel d'authentification pour toujours, et le bouton qui
