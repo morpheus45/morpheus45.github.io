@@ -6,7 +6,7 @@
   "tizen_version": 1,
   "tizen_url": "https://github.com/morpheus45/pipsily-apk/releases/download/tv-v1/PIPSILY-TV-signed.wgt",
   "tizen_changes": "Version initiale Samsung TV — Films, Séries, TV en direct",
-  "car_version": 1084,
-  "car_url": "https://github.com/morpheus45/pipsily-apk/releases/download/car-v1084/PIPSILY-CAR.apk",
+  "car_version": 1085,
+  "car_url": "https://github.com/morpheus45/pipsily-apk/releases/download/car-v1085/PIPSILY-CAR.apk",
   "car_changes": "Chaînes en direct : la réserve se remplit pendant la lecture pour mieux couvrir les trous de la chaîne, et après une coupure l'image repart avec sa vraie réserve."
 }
