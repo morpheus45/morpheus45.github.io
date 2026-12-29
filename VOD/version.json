@@ -6,7 +6,7 @@
   "tizen_version": 1,
   "tizen_url": "https://github.com/morpheus45/pipsily-apk/releases/download/tv-v1/PIPSILY-TV-signed.wgt",
   "tizen_changes": "Version initiale Samsung TV — Films, Séries, TV en direct",
-  "car_version": 1085,
-  "car_url": "https://github.com/morpheus45/pipsily-apk/releases/download/car-v1085/PIPSILY-CAR.apk",
+  "car_version": 1086,
+  "car_url": "https://github.com/morpheus45/pipsily-apk/releases/download/car-v1086/PIPSILY-CAR.apk",
   "car_changes": "VPN : nouveau tunnel automatique sur la TV en cas de coupure définitive. Voix : le micro s'éteint bien à la fermeture. Comptes : se déconnecter ne touche plus les autres appareils, et bouton Retirer pour libérer un appareil."
 }
