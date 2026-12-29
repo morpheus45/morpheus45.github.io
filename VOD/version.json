@@ -6,7 +6,7 @@
   "tizen_version": 1,
   "tizen_url": "https://github.com/morpheus45/pipsily-apk/releases/download/tv-v1/PIPSILY-TV-signed.wgt",
   "tizen_changes": "Version initiale Samsung TV — Films, Séries, TV en direct",
-  "car_version": 1083,
-  "car_url": "https://github.com/morpheus45/pipsily-apk/releases/download/car-v1083/PIPSILY-CAR.apk",
+  "car_version": 1084,
+  "car_url": "https://github.com/morpheus45/pipsily-apk/releases/download/car-v1084/PIPSILY-CAR.apk",
   "car_changes": "Chaînes en direct : 12 s d'avance au départ pour absorber les creux du flux, reprise plus rapide après un refus du serveur, et plus d'abandon après une longue soirée."
 }
