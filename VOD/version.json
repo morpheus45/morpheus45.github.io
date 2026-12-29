@@ -1,6 +1,6 @@
 {
-  "apk_version": 83,
-  "apk_url": "https://github.com/morpheus45/pipsily-apk/releases/download/v83/PIPSILY.apk",
+  "apk_version": 84,
+  "apk_url": "https://github.com/morpheus45/pipsily-apk/releases/download/v84/PIPSILY.apk",
   "changes": "Chaînes en direct : 12 s d'avance au départ pour absorber les creux du flux, reprise plus rapide après un refus du serveur, et plus d'abandon après une longue soirée.",
   "vpn_enabled": true,
   "tizen_version": 1,
