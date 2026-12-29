@@ -3197,8 +3197,9 @@ function openRegionPicker(){
   const idx=Math.max(0,items.findIndex(i=>i.value===saved));
   openPicker('📡 Ma région (TV Live)','N\'affiche que les chaînes régionales correspondantes. « Toutes les régions » pour tout voir.',items,idx,(it)=>{
     try{ if(it.value)localStorage.setItem('pipsily_region',it.value); else localStorage.removeItem('pipsily_region'); }catch(e){}
+    if(S._liveRaw)S.liveItems=_cosRegionFilter(groupLiveItems(_cosCountryFilter(S._liveRaw)));   // tout de suite, comme le pays
     closePicker();
-    cosToast('Région enregistrée',(it.value||'Toutes les régions')+' — relancez pour appliquer');
+    cosToast('Région enregistrée',it.value||'Toutes les régions');
   });
 }
 

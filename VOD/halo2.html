@@ -789,6 +789,41 @@ html.halo2-on #panel.h2-live .panel-poster{height:300px;object-fit:contain;paddi
 #h2-epg .e-r b{width:80px}
 #h2-epg .e-r small{flex:none;font-size:15px;color:var(--dim)}
 
+/* RÉGLAGES : rubriques en haut, lignes lisibles à trois mètres, plaque inclinée qui explique la ligne visée */
+#h2-st,#h2-sp,#h2-sh,html:not(.halo2-on) .set-item>svg,html:not(.halo2-on) .set-item>b{display:none}
+html.halo2-on.h2-set #bg{background:linear-gradient(90deg,rgba(4,5,18,.8),rgba(4,5,18,.35)),url(fonds/nebuleuse-tv.webp) center/cover #070a12}
+html.halo2-on.h2-set #bg .blob{display:none}
+html.halo2-on .set-title{margin:0;padding:22px 165px 0;font-size:72px;line-height:1.1;letter-spacing:-.01em}
+html.halo2-on #h2-st{display:flex;gap:20px;padding:30px 165px 0}
+html.halo2-on #h2-st span{padding:0 36px;border-radius:33px;font-size:27px;font-weight:600;line-height:66px;color:var(--dim);background:#10162a;cursor:pointer}
+html.halo2-on #h2-st .on{color:#fff;background:linear-gradient(90deg,var(--g1),var(--g2))}
+html.halo2-on .set-list{flex:none;width:1115px;margin-top:44px;padding:0 0 0 165px;overflow:visible;animation:h2Slide .3s cubic-bezier(.2,.7,.3,1)}
+html.halo2-on .set-item{display:flex;align-items:center;gap:26px;height:100px;margin-bottom:16px;padding:0 34px;border-radius:24px;font-size:30px;font-weight:600;background:#10162a}
+html.halo2-on .set-item.s-off,html.halo2-on .set-item::before{display:none}
+html.halo2-on .set-item .set-desc{display:none}
+html.halo2-on .set-item svg,html.halo2-on #h2-sp svg{flex:none;order:-1;width:42px;height:42px;fill:none;stroke:var(--accent2);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+html.halo2-on .set-item b{margin-left:auto;max-width:460px;font-size:25px;font-weight:500;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.halo2-on .set-item.foc{background:#222c57}
+html.halo2-on .set-item.foc b{color:#fff}
+html.halo2-on .set-item[data-action="logout"].foc{background:#4a1d30}
+html.halo2-on #h2-sp{display:block;position:absolute;left:1215px;top:334px;width:540px;height:564px;padding:60px 54px;border-radius:30px;background:#0e1322;border:2px solid rgba(255,255,255,.2);
+  transform:perspective(1650px) rotateY(-14deg);animation:h2Plate .4s cubic-bezier(.2,.7,.3,1)}
+@keyframes h2Plate{from{transform:perspective(1650px) translateX(120px) rotateY(-50deg)}}
+html.halo2-on #h2-sp svg{width:132px;height:132px;stroke-width:1.1}
+html.halo2-on #h2-sp h3{margin:40px 0 18px;font-size:40px;line-height:1.15}
+html.halo2-on #h2-sp p{font-size:27px;line-height:1.45;color:rgba(244,246,251,.76)}
+html.halo2-on #h2-sh{display:block;position:absolute;left:165px;bottom:40px;font-size:22px;color:var(--dim)}
+/* Fenêtres ouvertes depuis les Réglages (listes, compte, code) : même taille de lecture */
+html.halo2-on .cp-box{width:900px;padding:42px 48px}
+html.halo2-on .cp-title{font-size:40px}
+html.halo2-on .cp-sub,html.halo2-on .ci-hint,html.halo2-on .pin-hint{font-size:23px}
+html.halo2-on .cp-list{margin:0 -12px;padding:12px}
+html.halo2-on .cp-item{padding:19px 28px;font-size:28px;scroll-margin:12px}
+html.halo2-on .cp-item.foc{transform:none}
+html.halo2-on .ci-row{padding:20px 0;font-size:27px}
+html.halo2-on .pin-cell{width:96px;height:128px;font-size:52px}
+html.halo2-on .pin-cell .arrow{font-size:20px}
+
 /* Petits messages (« Ajouté à Ma liste ») : le bouton de la boîte ne sert qu'à la mise à jour, où Cosmos lui donne le focus */
 html.halo2-on #update-toast .t-btn:not(.foc){display:none}
 /* Écran tactile : pas de bulle « copier / enregistrer » sous le doigt maintenu (il ouvre les actions rapides) */
@@ -3291,8 +3326,9 @@ function openRegionPicker(){
   const idx=Math.max(0,items.findIndex(i=>i.value===saved));
   openPicker('📡 Ma région (TV Live)','N\'affiche que les chaînes régionales correspondantes. « Toutes les régions » pour tout voir.',items,idx,(it)=>{
     try{ if(it.value)localStorage.setItem('pipsily_region',it.value); else localStorage.removeItem('pipsily_region'); }catch(e){}
+    if(S._liveRaw)S.liveItems=_cosRegionFilter(groupLiveItems(_cosCountryFilter(S._liveRaw)));   // tout de suite, comme le pays
     closePicker();
-    cosToast('Région enregistrée',(it.value||'Toutes les régions')+' — relancez pour appliquer');
+    cosToast('Région enregistrée',it.value||'Toutes les régions');
   });
 }
 
@@ -5241,7 +5277,7 @@ renderEps=function(n){
   qAll('.pep').forEach(e=>{e.scrollIntoView=()=>{};e.dataset.n=(/E(\d+)/.exec(e.querySelector('.pep-code').textContent)||[])[1]||'';});   // l'anneau place ses cartes lui-même
 };
 doPlayEp=function(i,ms){S.panelEpIdx=i;try{fiche();}catch(e){}O.ep(i,ms);};   // « Regarder » et « Début » peuvent changer de saison : l'anneau se pose sur l'épisode lu
-focus=function(){O.foc();try{fiche();}catch(e){}};   // un défaut d'affichage de la fiche ne retire pas la fiche
+focus=function(){if(H.on&&S.zone==='settings')try{setShow();}catch(e){}O.foc();try{fiche();}catch(e){}};   // un défaut d'affichage de la fiche ne retire pas la fiche
 
 // ── Branchement sur Cosmos ──────────────────────────────────────────────
 onKey=function(t){
@@ -5250,6 +5286,7 @@ onKey=function(t){
   const ov=overlay();
   if(el.hidden||ov||_toastZone){                  // une vue ou une fenêtre de Cosmos est devant : c'est elle qui reçoit la touche
     if(ov&&S.zone==='halo')S.zone=ov;
+    if(!ov&&!_toastZone&&S.zone==='settings'&&(t==='L'||t==='R'))return safe(()=>setTab(+qAll('.set-item')[S.setIdx].dataset.s,t==='R'?1:-1));
     const z=S.zone;if(!ring(t))O.key(t);
     if(S.zone==='nav'){S.zone=z;focus();}         // la barre d'onglets de Nova n'existe pas dans HALO 2
     const p=S.panelItem;if(live(p)&&!$('panel').hidden)$('panel-btn-remove').hidden=true;   // une chaîne n'a pas de progression à oublier
@@ -5265,7 +5302,7 @@ gotoSection=function(s){
   // Accueil ou onglet (Retour depuis les réglages, la grille…) : HALO 2 revient là où il était ; la recherche de Cosmos = « Demander »
   safe(()=>{showOnlyView('home-view');S.sec='home';if(!overlay())S.zone='halo';if(s==='search')ask0();else if(SEC[s])enter(s);else refresh();});
 };
-showOnlyView=function(id){O.view(id);if(H.on){front(id==='home-view');if(el.hidden)stopPreview();}};
+showOnlyView=function(id){O.view(id);document.documentElement.classList.toggle('h2-set',id==='settings-view');if(H.on){front(id==='home-view');if(el.hidden)stopPreview();}};
 renderTabHome=function(){
   if(!H.on)return O.home();
   safe(()=>{refresh();if(!el.hidden&&!overlay())S.zone='halo';});
@@ -5319,7 +5356,58 @@ openSearchResults=function(t){
   if(!H.on)return O.sres(t);
   safe(()=>{shut();showOnlyView('home-view');S.sec='home';S.zone='halo';ask0(t);});
 };
-// Réglages, deux lignes de plus : les sons (le bouton du bas ne s'atteint qu'à la souris ou au doigt) et les effets, avec la cadence
+// Réglages rangés en rubriques : gauche/droite change de rubrique, haut/bas passe d'une ligne à l'autre (et à la rubrique suivante au bout).
+// Toutes les lignes restent dans la page, dans l'ordre ci-dessous : Cosmos garde sa logique (S.setIdx), seules celles de la rubrique se voient.
+// Une ligne : rubrique, nom, icône, explication (« % » = l'état écrit par Cosmos ou plus bas), valeur affichée à droite.
+const TABS=['Affichage','Chaînes','Compte','Système'];
+const SET={
+  iface:[0,'Interface','M3 5h18v12H3zM8 21h8M12 17v4','Change l’apparence de l’appli. Le compte, les favoris et la progression restent.',()=>THEME_LABEL],
+  h2snd:[0,'Sons de SINGULARITY','M4 9h4l5-4v14l-5-4H4zM17 9a4 4 0 0 1 0 6','Petits sons pendant la navigation. %',()=>sndOn()?'Actifs':'Coupés'],
+  h2fx:[0,'Effets de SINGULARITY','M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z','%',()=>({max:'Maximum',lite:'Légers'})[lsGet('pf_h2_fx')]||'Automatique'],
+  apps:[0,'Étagère d’applications','M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z','Les applications installées sur la TV, dans PIPSILY. %',()=>storeGet('pf_show_apps',true)?'Affichée':'Masquée'],
+  appspick:[0,'Applications affichées','M4 6l2 2 3-4M4 16l2 2 3-4M13 6h7M13 16h7','Choisir lesquelles apparaissent sur l’étagère.',()=>{const a=S.allApps||[],h=storeGet('pf_apps_hidden',[])||[];return a.length?a.filter(x=>h.indexOf(x.pkg)<0).length+' sur '+a.length:'';}],
+  country:[1,'Pays des chaînes','M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18','Ne montre que les chaînes du pays choisi.',_cosCountryLabel],
+  region:[1,'Ma région','M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4z','Garde les chaînes nationales et celles de la région choisie.',()=>lsGet('pipsily_region')||'Toutes'],
+  account:[2,'Compte et abonnement','M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21c1-5 4-6 8-6s7 1 8 6','L’e-mail, l’abonnement et le statut du compte.',d=>(/: (.*?) —/.exec(d)||[])[1]],
+  parental:[2,'Contrôle parental','M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3','Un code protège les contenus adultes.',()=>lsGet('pipsily_adult_pin')?'Code actif':'Aucun code'],
+  admin:[2,'Admin','M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z','Ouvre le panneau d’administration.'],
+  logout:[2,'Se déconnecter','M10 4H4v16h6M9 12h12M17 8l4 4-4 4','Pour changer de compte. Une confirmation est demandée.'],
+  syswifi:[3,'Wi-Fi','M3 9c5-5 13-5 18 0M6 13c4-3 8-3 12 0M10 17c1-1 3-1 4 0','Ouvre les réglages Wi-Fi d’Android.'],
+  sysset:[3,'Réglages de la TV','M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4','Ouvre les réglages complets d’Android.'],
+  update:[3,'Mise à jour','M12 4v11M7 11l5 5 5-5M4 20h16','Cherche une nouvelle version et propose de l’installer.',()=>{try{return 'Version '+window.AndroidBridge.getApkVersion();}catch(e){return '';}}],
+  refresh:[3,'Actualiser le catalogue','M20 12a8 8 0 1 1-2-5M20 3v5h-5','Recharge les films, les séries et les chaînes.',d=>{const m=parseInt(d.split(': ')[1],10);return isNaN(m)?'':m<1?'à l’instant':'il y a '+(m<60?m+' min':m<2880?Math.round(m/60)+' h':Math.round(m/1440)+' jours');}],
+  reload:[3,'Recharger l’application','M13 3L5 14h6l-1 7 8-11h-6z','Utile si l’affichage semble bloqué.'],
+};
+const svg=p=>'<svg viewBox="0 0 24 24"><path d="'+p+'"/></svg>';
+function setUp(){
+  if(!$('h2-st')){
+    document.querySelector('.set-title').textContent='Réglages';
+    $('set-list').insertAdjacentHTML('beforebegin','<div id="h2-st">'+TABS.map((t,i)=>'<span data-t="'+i+'">'+t+'</span>').join('')+'</div>');
+    $('settings-view').insertAdjacentHTML('beforeend','<div id="h2-sp"></div><div id="h2-sh">◀ ▶ Rubrique &nbsp;·&nbsp; ▲ ▼ Réglage &nbsp;·&nbsp; OK Choisir &nbsp;·&nbsp; Retour Accueil</div>');
+    $('h2-st').onclick=e=>{const t=e.target.dataset.t;if(t)setTab(+t,0);};
+  }
+  const K=Object.keys(SET),rank=e=>(K.indexOf(e.dataset.action)+99)%99;   // ligne inconnue ici : à la fin de la dernière rubrique
+  // Deux lignes de Cosmos ne servent à rien à la télécommande : la clé TMDB (non modifiable ici) et la version (donnée par « Mise à jour »)
+  qAll('.set-item').filter(e=>!/^(tmdb|version)$/.test(e.dataset.action)||e.remove()).sort((a,b)=>rank(a)-rank(b)).forEach(e=>{
+    const d=SET[e.dataset.action];e.dataset.s=d?d[0]:3;
+    if(d){e.firstChild.textContent=d[1];e.insertAdjacentHTML('beforeend',svg(d[2])+'<b>'+esc(d[4]&&d[4](e.children[0].textContent)||'')+'</b>');}
+    $('set-list').appendChild(e);
+  });
+}
+function setShow(){
+  const L=qAll('.set-item'),e=L[S.setIdx]||L[0],s=e.dataset.s,d=SET[e.dataset.action],T=e.querySelector('.set-desc').textContent;
+  if($('h2-sp')._s!==s){$('h2-sp')._s=s;['set-list','h2-sp'].forEach(i=>{$(i).style.animation='none';void $(i).offsetWidth;$(i).style.animation='';});}
+  L.forEach(x=>x.classList.toggle('s-off',x.dataset.s!==s));
+  qAll('#h2-st span').forEach(x=>{x.classList.toggle('on',x.dataset.t===s);x.hidden=!L.some(y=>y.dataset.s===x.dataset.t);});
+  htm($('h2-sp'),(d?svg(d[2]):'')+'<h3>'+esc(e.firstChild.textContent)+'</h3><p>'+esc(d?d[3].replace('%',()=>T):T)+'</p>');
+}
+// Rubrique voisine (n = -1 ou 1) ou rubrique c elle-même (n = 0) : sa première ligne
+function setTab(c,n){
+  const L=qAll('.set-item'),P=TABS.map((t,i)=>i).filter(i=>L.some(e=>+e.dataset.s===i)),s=P[P.indexOf(c)+n];
+  if(s===undefined)return;
+  S.zone='settings';S.setIdx=L.findIndex(e=>+e.dataset.s===s);focus();snd('move');
+}
+// Deux lignes de plus que Cosmos : les sons (le bouton du bas ne s'atteint qu'à la souris ou au doigt) et les effets, avec la cadence
 // réellement mesurée sur cet appareil pendant les derniers mouvements
 renderSettings=function(){
   O.rset();if(!H.on)return;
@@ -5330,6 +5418,7 @@ renderSettings=function(){
   add('h2fx','✨ Effets de SINGULARITY<div class="set-desc">'+(fx==='max'?'Maximum : ciel toujours animé':fx==='lite'?'Légers : ciel fixe'
     :'Automatique : ciel '+(sky.lite?'fixe, l’appareil ne suivait pas':'animé tant que l’appareil suit'))
     +(c.length?' · mesuré : '+c[c.length>>1]+' images par seconde (de '+c[0]+' à '+c[c.length-1]+')':'')+' · OK pour changer</div>');
+  setUp();
 };
 activateSetting=function(i){
   const e=qAll('.set-item')[i],k=H.on&&e?e.dataset.action:'',m=lsGet('pf_h2_fx');
