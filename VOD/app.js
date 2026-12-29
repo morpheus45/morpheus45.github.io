@@ -1241,9 +1241,8 @@ async function getEpMap(){
   if(_epMap) return _epMap;
   if(_epMapPromise) return _epMapPromise;
   _epMapPromise = fetchJson("episodes_map.json").then(m => {
-    _epMap = m || {};
-    console.log(`[PIPSILY] epMap : ${Object.keys(_epMap).length} séries indexées`);
-    return _epMap;
+    if(!m) _epMapPromise = null;   // échec réseau : on réessaiera à la prochaine fiche
+    return (_epMap = m) || {};
   });
   return _epMapPromise;
 }
@@ -1255,8 +1254,8 @@ async function ensureEpDb(seriesId){
 
   if(!_loadedChunks[chunkNum]){
     _loadedChunks[chunkNum] = fetchJson(`episodes_part${chunkNum}.json`).then(chunk => {
-      if(chunk && typeof chunk === "object") Object.assign(S.epDb, chunk);
-      console.log(`[PIPSILY] chunk ${chunkNum} chargé (${Object.keys(chunk||{}).length} séries)`);
+      if(chunk) Object.assign(S.epDb, chunk);
+      else delete _loadedChunks[chunkNum];   // échec réseau : on réessaiera
     });
   }
   await _loadedChunks[chunkNum];
@@ -1512,8 +1511,7 @@ function openVodPanel(item){
     </div>`;
 
   // ── Bind events ──
-  $("vodCloseBtn").addEventListener("click", closeVodPanel);
-  panel.addEventListener("click", e => { if(e.target === panel) closeVodPanel(); }, { once: true });
+  $("vodCloseBtn").addEventListener("click", () => closeVodPanel());   // le clic sur le fond : voir init
 
   if(savedMs > 0){
     // Web seulement : fermer le panneau SANS history.back() (sinon le popstate
@@ -1610,7 +1608,7 @@ async function fetchVodPlot(item){
       window[cbName] = (b64, ok) => {
         clearTimeout(timer); delete window[cbName];
         if(!ok){ resolve(null); return; }
-        try { resolve(JSON.parse(atob(b64))); } catch { resolve(null); }
+        try { resolve(JSON.parse(decodeURIComponent(escape(atob(b64))))); } catch { resolve(null); }   // octets UTF-8 : accents
       };
       window.AndroidBridge.fetchUrlAsync(apiUrl, cbName);
     });
@@ -1669,6 +1667,7 @@ function openPanel(series){
   bindClose();
 
   loadEpisodes(series).then(({ seasonsMap, seasonsMeta, directOnly }) => {
+    if(!S.panel.open || S.panel.series !== series) return;   // fiche fermée ou remplacée entre-temps
     S.panel.seasonsMap  = seasonsMap;
     S.panel.seasonsMeta = seasonsMeta;
     S.panel.directOnly  = directOnly || false;
@@ -1697,7 +1696,7 @@ function closePanel(_fromPopstate){
 }
 
 function bindClose(){
-  $("seriesCloseBtn")?.addEventListener("click", closePanel);
+  $("seriesCloseBtn")?.addEventListener("click", () => closePanel());
 }
 
 function buildPanelLoading(s){
@@ -1773,8 +1772,7 @@ function renderPanel(){
           <div style="font-size:36px;margin-bottom:12px">📭</div>
           <div style="font-weight:700;font-size:16px;margin-bottom:8px">Épisodes non disponibles</div>
           <div style="font-size:13px;color:#8ca8cc;line-height:1.5">
-            Cette série n'est pas encore dans notre base de données locale.<br>
-            Relancez <code>node fetch_episodes.js</code> pour mettre à jour.
+            Vérifiez la connexion, puis rouvrez la fiche.
           </div>
         </div>`;
     } else {
@@ -2949,6 +2947,9 @@ function openLivePicker(group){
   // Exposer close pour le popstate handler (closure inaccessible autrement)
   ov._closePicker = close;
 
+  // Navigateur : sans retour d'historique, qui refermerait le lecteur à peine ouvert (comme la fiche film)
+  const choisir = i => { close(typeof window.AndroidBridge === "undefined"); playItem(group._variants[i].item); };
+
   // Listener en phase CAPTURE sur document — intercepte AVANT la nav spatiale Android TV WebView
   function onKey(e) {
     if(!document.getElementById("livePicker")){ document.removeEventListener("keydown", onKey, true); return; }
@@ -2995,7 +2996,7 @@ function openLivePicker(group){
           return;
         }
         // sur une qualité
-        if(btns[focusIdx]){ close(); playItem(group._variants[focusIdx].item); }
+        if(btns[focusIdx]) choisir(focusIdx);
         return;
     }
   }
@@ -3003,11 +3004,7 @@ function openLivePicker(group){
 
   // Clics souris / touch
   allBtns().forEach(btn => {
-    btn.addEventListener("click", () => {
-      const idx = Number(btn.dataset.idx);
-      close();
-      playItem(group._variants[idx].item);
-    });
+    btn.addEventListener("click", () => choisir(Number(btn.dataset.idx)));
     btn.addEventListener("focus", () => {
       focusIdx    = Number(btn.dataset.idx);
       actionFocus = -1;
@@ -3024,7 +3021,7 @@ function openLivePicker(group){
   });
 
   const cBtnEl = closeEl();
-  if(cBtnEl) cBtnEl.addEventListener("click", close);
+  if(cBtnEl) cBtnEl.addEventListener("click", () => close());
   ov.addEventListener("click", e => { if(e.target === ov) close(); });
 
   // Focus initial sur la 1ère qualité
@@ -3039,6 +3036,7 @@ function renderGrid(reset = false){
   const grid  = $("grid");
   const empty = $("emptyState");
   if(!grid) return;
+  if(reset) _rowsRun++;
 
   const col   = filtered();
   const limit = S.shown[S.type];
@@ -3138,6 +3136,7 @@ function loadMore(){
 // ─────────────────────────────────────────────────────────────────
 
 const NROW_MAX = 24; // éléments max par rangée
+let _rowsRun = 0;    // un nouvel affichage arrête la pose des rangées du précédent
 
 function makeNrowCard(item){
   const card = document.createElement("div");
@@ -3211,6 +3210,7 @@ function renderNetflixRows(){
   const grid  = $("grid");
   const empty = $("emptyState");
   if(!grid) return;
+  const run = ++_rowsRun;
 
   const all = S.type === "vod" ? S.vod : S.series;
 
@@ -3282,6 +3282,7 @@ function renderNetflixRows(){
   }
 
   function _renderBatch(){
+    if(run !== _rowsRun) return;
     const end = Math.min(rowIdx + RBATCH, rowsArr.length), poses = [];
     for(; rowIdx < end; rowIdx++){
       const [catName, items] = rowsArr[rowIdx];
@@ -4510,7 +4511,7 @@ async function boot(){
       document.querySelectorAll(".nav-btn[data-type]").forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
       // Fermer le panneau s'il est ouvert
-      if(S.panel?.open){ closePanel?.(); }
+      if(S.panel?.open) (S.panel.isVod ? closeVodPanel : closePanel)();
       S.type    = btn.dataset.type;
       S.loading = false;
       S.cat     = "";
@@ -4612,7 +4613,7 @@ async function boot(){
 
   // Clic backdrop
   $("seriesPanel")?.addEventListener("click", e => {
-    if(e.target === $("seriesPanel")) closePanel();
+    if(e.target === $("seriesPanel")) (S.panel.isVod ? closeVodPanel : closePanel)();
   });
 
   // Infinite scroll
@@ -4627,9 +4628,13 @@ async function boot(){
   window.addEventListener("popstate", () => {
     const picker = document.getElementById("livePicker");
     if(picker){ picker._closePicker?.(true); return; }
+    if($("pip-player")?.classList.contains("pip-open")){
+      PipPlayer.close();
+      if(S.panel.open) history.pushState({pip:"series"}, "");   // la fiche reste ouverte derrière
+      return;
+    }
     if(S.panel.open && S.panel.isVod) { closeVodPanel(true);  return; }
-    if(S.panel.open)                  { closePanel(true);      return; }
-    if($("pip-player")?.classList.contains("pip-open")) { PipPlayer.close(); }
+    if(S.panel.open)                  { closePanel(true); }
   });
 
   // ── Copie URL — fallback pour Safari sans clipboard API ─────────
@@ -4683,6 +4688,7 @@ async function boot(){
   document.addEventListener("keydown", e => {
     if(!$("pip-player")?.classList.contains("pip-open")) return;
     const k = e.key;
+    if(/^(Escape|GoBack|BrowserBack|Back|Arrow.*)$/.test(k)) e.stopPropagation();   // pas aussi pour la page derrière
     if(["Escape","GoBack","BrowserBack","Back"].includes(k)){ e.preventDefault(); PipPlayer.close(); }
     else if(k === "ArrowRight"){ const v = $("pip-video"); if(v){ e.preventDefault(); v.currentTime = Math.min(v.duration||Infinity, v.currentTime+10); } }
     else if(k === "ArrowLeft") { const v = $("pip-video"); if(v){ e.preventDefault(); v.currentTime = Math.max(0, v.currentTime-10); } }

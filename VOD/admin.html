@@ -262,7 +262,13 @@
         sessions = rS2.data || [];
       }
 
-      // Afficher un bandeau d'erreur si certaines tables ont échoué
+      _allUsers           = users;
+      window._allDevices  = devices;
+      window._allSessions = sessions;
+      window._allPayments = payments;
+      renderAdmin(users, payments, devices, sessions);
+
+      // Bandeau d'erreur si certaines tables ont échoué (après renderAdmin, qui remplace tout le contenu)
       if(errs.length){
         const banner = document.createElement("div");
         banner.style.cssText = "background:rgba(232,51,74,.12);border:1px solid rgba(232,51,74,.3);border-radius:12px;padding:12px 16px;margin-bottom:16px;font-size:12px;color:#ff8899;white-space:pre-wrap";
@@ -270,12 +276,6 @@
         document.getElementById("adminContent").prepend(banner);
         console.error("[admin] Erreurs requêtes :", errs);
       }
-
-      _allUsers           = users;
-      window._allDevices  = devices;
-      window._allSessions = sessions;
-      window._allPayments = payments;
-      renderAdmin(users, payments, devices, sessions);
       loadXtream();
       loadRelay();
     }
@@ -442,7 +442,7 @@
             </div>`).join("")}`;
 
         return `
-          <div class="user-card" data-email="${(u.email||"").toLowerCase()}">
+          <div class="user-card" data-email="${_esc((u.email||"").toLowerCase())}">
             <div class="user-card__top">
               <div class="user-card__email">
                 ${isOnline ? '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#6ef7b0;margin-right:6px;flex-shrink:0"></span>' : ''}
@@ -535,12 +535,13 @@
         const dbPlan   = (plan==="solo"||plan==="multi"||plan==="test") ? "active" : plan;
         const devAllow = plan==="admin"||plan==="unlimited" ? 999 : plan==="multi" ? 3 : 1;
 
-        await A.supabase.from("profiles").upsert({
+        const { error: e2 } = await A.supabase.from("profiles").upsert({
           id: data.user.id, email,
           plan: dbPlan,
           subscription_expires_at: expAt,
           devices_allowed: devAllow
         });
+        if(e2) throw new Error("Compte créé, mais son accès n'a pas été enregistré : " + e2.message);
 
         showMsg(msg,"success","✓ Compte créé : " + email + " — un e-mail de confirmation lui a été envoyé.");
         loadAdmin();
@@ -610,12 +611,8 @@
       if(!confirm(`⚠ Supprimer DÉFINITIVEMENT le compte de ${email} ?\n\nCette action :\n• Supprime le profil et l'historique de paiements\n• Déconnecte tous les appareils\n• Est IRRÉVERSIBLE\n\nConfirmer ?`)) return;
       if(!confirm(`Dernière confirmation : supprimer ${email} ?`)) return;
       try {
-        // Cascade : supprimer profile → cascade kill devices/sessions/payments grâce aux FK
-        // (on supprime aussi explicitement par sécurité au cas où les FK ne sont pas configurées)
-        await A.supabase.from("sessions").delete().eq("user_id", userId);
-        await A.supabase.from("devices").delete().eq("user_id", userId);
-        await A.supabase.from("payments").delete().eq("user_id", userId);
-        const { error } = await A.supabase.from("profiles").delete().eq("id", userId);
+        // Tout ou rien, côté serveur (migration 20261229000000_suppression_compte.sql)
+        const { error } = await A.supabase.rpc("supprimer_compte", { p_id: userId });
         if(error) throw error;
         showGlobalMsg("✓ Compte supprimé : " + email);
         loadAdmin();

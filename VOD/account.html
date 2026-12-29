@@ -72,7 +72,7 @@
     }
     .device-icon{ font-size:22px; flex-shrink:0 }
     .device-info{ flex:1; min-width:0 }
-    .device-name{ font-size:13px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+    .device-name{ font-size:13px; font-weight:600 }
     .device-meta{ font-size:11px; color:#7a9cc0; margin-top:2px }
     .device-current{ font-size:10px; font-weight:700; color:#6ef7b0; margin-left:6px }
     .device-fee{ font-size:12px; color:#38A8E8; font-weight:600; flex-shrink:0 }
@@ -194,6 +194,15 @@
       renderPage(session, prof, devs || []);
     }
 
+    // Libère une place : 1er appui = demande de confirmation, 2e = retrait
+    async function dropDevice(btn, id){
+      if(!btn.dataset.sur){ btn.dataset.sur = "1"; btn.textContent = "Confirmer ?"; return; }
+      btn.disabled = true;
+      const r = await A.supabase.from("devices").delete().eq("id", id);
+      if(r.error){ btn.disabled = false; btn.textContent = "Échec, réessayer"; return; }
+      load();
+    }
+
     function statusBadge(prof){
       if(prof.plan === "admin")      return '<span class="badge badge--admin">⚡ Admin</span>';
       if(prof.plan === "unlimited")  return '<span class="badge badge--active">∞ Illimité</span>';
@@ -268,6 +277,7 @@
                     </div>
                     <div class="device-meta">Ajouté le ${fmtDate(d.created_at)} · Vu le ${fmtDate(d.last_seen)}</div>
                   </div>
+                  <button class="btn btn-danger" style="width:auto;margin:0;padding:9px 11px;font-size:12px" onclick="dropDevice(this,'${d.id}')">Retirer</button>
                 </div>`).join("")
             }
           </div>

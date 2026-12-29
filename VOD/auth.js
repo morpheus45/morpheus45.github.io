@@ -89,10 +89,11 @@ async function signOut(){
   localStorage.removeItem("pipsily_session_token");
   if(!_supa || !_configured){ window.location.href = "./login.html"; return; }
   const session = await getSession();
-  if(session){
-    try { await _supa.from("sessions").delete().eq("user_id", session.user.id); } catch {}
+  // Cet appareil seulement : sa place est rendue, les autres restent connectés.
+  if(session) for(const t of ["sessions", "devices"]){
+    try { await _supa.from(t).delete().eq("user_id", session.user.id).eq("device_id", getDeviceId()); } catch {}
   }
-  return _supa.auth.signOut();
+  return _supa.auth.signOut({ scope: "local" });
 }
 
 // ─────────────────────────────────────────────────────────────────
@@ -100,10 +101,14 @@ async function signOut(){
 // ─────────────────────────────────────────────────────────────────
 async function getProfile(userId){
   if(!_supa) return null;
+  // Dernier profil lu, gardé sur l'appareil : une panne réseau n'est pas un compte « en attente ».
+  const cle = "pf_prof_" + userId;
   try {
-    const { data, error } = await _supa.from("profiles").select("*").eq("id", userId).single();
-    return error ? null : data;
-  } catch { return null; }
+    const { data, error } = await _supa.from("profiles").select("*").eq("id", userId).maybeSingle();
+    if(error) throw error;
+    try { localStorage.setItem(cle, JSON.stringify(data)); } catch {}
+    return data;
+  } catch { try { return JSON.parse(localStorage.getItem(cle)); } catch { return null; } }
 }
 
 // <content-policy-normalize>

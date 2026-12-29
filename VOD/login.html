@@ -230,8 +230,8 @@ document.getElementById('authForm').addEventListener('submit',async e=>{
         if(/database error/i.test(m))
           showMsg('error','Erreur serveur lors de la creation. Reessayez dans quelques secondes ou contactez l\'administrateur.');
         else if(/already registered|user already/i.test(m)){
-          showMsg('info','Cet e-mail est deja utilise. Connectez-vous.');
           switchTab('login');
+          showMsg('info','Cet e-mail est deja utilise. Connectez-vous.');
         }else showMsg('error',m||'Erreur inconnue.');
         return;
       }

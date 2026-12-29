@@ -1,12 +1,12 @@
 {
   "apk_version": 85,
   "apk_url": "https://github.com/morpheus45/pipsily-apk/releases/download/v85/PIPSILY.apk",
-  "changes": "Chaînes en direct : la réserve se remplit pendant la lecture pour mieux couvrir les trous de la chaîne, et après une coupure l'image repart avec sa vraie réserve.",
+  "changes": "VPN : nouveau tunnel automatique sur la TV en cas de coupure définitive. Voix : le micro s'éteint bien à la fermeture. Comptes : se déconnecter ne touche plus les autres appareils, et bouton Retirer pour libérer un appareil.",
   "vpn_enabled": true,
   "tizen_version": 1,
   "tizen_url": "https://github.com/morpheus45/pipsily-apk/releases/download/tv-v1/PIPSILY-TV-signed.wgt",
   "tizen_changes": "Version initiale Samsung TV — Films, Séries, TV en direct",
   "car_version": 1085,
   "car_url": "https://github.com/morpheus45/pipsily-apk/releases/download/car-v1085/PIPSILY-CAR.apk",
-  "car_changes": "Chaînes en direct : la réserve se remplit pendant la lecture pour mieux couvrir les trous de la chaîne, et après une coupure l'image repart avec sa vraie réserve."
+  "car_changes": "VPN : nouveau tunnel automatique sur la TV en cas de coupure définitive. Voix : le micro s'éteint bien à la fermeture. Comptes : se déconnecter ne touche plus les autres appareils, et bouton Retirer pour libérer un appareil."
 }
