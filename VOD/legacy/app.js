@@ -1087,9 +1087,8 @@ async function getEpMap() {
   if (_epMap) return _epMap;
   if (_epMapPromise) return _epMapPromise;
   _epMapPromise = fetchJson("episodes_map.json").then((m) => {
-    _epMap = m || {};
-    console.log(`[PIPSILY] epMap : ${Object.keys(_epMap).length} séries indexées`);
-    return _epMap;
+    if (!m) _epMapPromise = null;
+    return (_epMap = m) || {};
   });
   return _epMapPromise;
 }
@@ -1099,8 +1098,8 @@ async function ensureEpDb(seriesId) {
   if (!chunkNum) return false;
   if (!_loadedChunks[chunkNum]) {
     _loadedChunks[chunkNum] = fetchJson(`episodes_part${chunkNum}.json`).then((chunk) => {
-      if (chunk && typeof chunk === "object") Object.assign(S.epDb, chunk);
-      console.log(`[PIPSILY] chunk ${chunkNum} chargé (${Object.keys(chunk || {}).length} séries)`);
+      if (chunk) Object.assign(S.epDb, chunk);
+      else delete _loadedChunks[chunkNum];
     });
   }
   await _loadedChunks[chunkNum];
@@ -1296,10 +1295,7 @@ function openVodPanel(item) {
         ${savedMs > 0 || isFav(item) ? `<button id="vodForgetBtn" class="vod-restart-btn" type="button" style="color:#ff9a9a;border-color:rgba(229,75,75,.45)">✕ Ne plus suivre</button>` : ""}
       </div>
     </div>`;
-  $("vodCloseBtn").addEventListener("click", closeVodPanel);
-  panel.addEventListener("click", (e) => {
-    if (e.target === panel) closeVodPanel();
-  }, { once: true });
+  $("vodCloseBtn").addEventListener("click", () => closeVodPanel());
   if (savedMs > 0) {
     $("vodResumeBtn").addEventListener("click", () => {
       closeVodPanel(typeof window.AndroidBridge === "undefined");
@@ -1400,7 +1396,7 @@ async function fetchVodPlot(item) {
           return;
         }
         try {
-          resolve(JSON.parse(atob(b64)));
+          resolve(JSON.parse(decodeURIComponent(escape(atob(b64)))));
         } catch (e) {
           resolve(null);
         }
@@ -1451,6 +1447,7 @@ function openPanel(series) {
   panel.innerHTML = buildPanelLoading(series);
   bindClose();
   loadEpisodes(series).then(({ seasonsMap, seasonsMeta, directOnly }) => {
+    if (!S.panel.open || S.panel.series !== series) return;
     S.panel.seasonsMap = seasonsMap;
     S.panel.seasonsMeta = seasonsMeta;
     S.panel.directOnly = directOnly || false;
@@ -1478,7 +1475,7 @@ function closePanel(_fromPopstate) {
 }
 function bindClose() {
   var _a;
-  (_a = $("seriesCloseBtn")) == null ? void 0 : _a.addEventListener("click", closePanel);
+  (_a = $("seriesCloseBtn")) == null ? void 0 : _a.addEventListener("click", () => closePanel());
 }
 function buildPanelLoading(s) {
   const cover = s.stream_icon || "";
@@ -1541,8 +1538,7 @@ function renderPanel() {
           <div style="font-size:36px;margin-bottom:12px">📭</div>
           <div style="font-weight:700;font-size:16px;margin-bottom:8px">Épisodes non disponibles</div>
           <div style="font-size:13px;color:#8ca8cc;line-height:1.5">
-            Cette série n'est pas encore dans notre base de données locale.<br>
-            Relancez <code>node fetch_episodes.js</code> pour mettre à jour.
+            Vérifiez la connexion, puis rouvrez la fiche.
           </div>
         </div>`;
     } else {
@@ -2711,6 +2707,10 @@ function openLivePicker(group) {
     if (!fromPopstate && ((_a = history.state) == null ? void 0 : _a.pip) === "picker") history.back();
   };
   ov._closePicker = close;
+  const choisir = (i) => {
+    close(typeof window.AndroidBridge === "undefined");
+    playItem(group._variants[i].item);
+  };
   function onKey(e) {
     if (!document.getElementById("livePicker")) {
       document.removeEventListener("keydown", onKey, true);
@@ -2766,20 +2766,13 @@ function openLivePicker(group) {
           }
           return;
         }
-        if (btns[focusIdx]) {
-          close();
-          playItem(group._variants[focusIdx].item);
-        }
+        if (btns[focusIdx]) choisir(focusIdx);
         return;
     }
   }
   document.addEventListener("keydown", onKey, true);
   allBtns().forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const idx = Number(btn.dataset.idx);
-      close();
-      playItem(group._variants[idx].item);
-    });
+    btn.addEventListener("click", () => choisir(Number(btn.dataset.idx)));
     btn.addEventListener("focus", () => {
       focusIdx = Number(btn.dataset.idx);
       actionFocus = -1;
@@ -2794,7 +2787,7 @@ function openLivePicker(group) {
     favBtnEl.textContent = nowFav ? "♥ Retirer" : "♡ Favori";
   });
   const cBtnEl = closeEl();
-  if (cBtnEl) cBtnEl.addEventListener("click", close);
+  if (cBtnEl) cBtnEl.addEventListener("click", () => close());
   ov.addEventListener("click", (e) => {
     if (e.target === ov) close();
   });
@@ -2805,6 +2798,7 @@ function renderGrid(reset = false) {
   const grid = $("grid");
   const empty = $("emptyState");
   if (!grid) return;
+  if (reset) _rowsRun++;
   const col = filtered();
   const limit = S.shown[S.type];
   const items = col.slice(0, limit);
@@ -2886,6 +2880,7 @@ function loadMore() {
   S.loading = false;
 }
 const NROW_MAX = 24;
+let _rowsRun = 0;
 function makeNrowCard(item) {
   const card = document.createElement("div");
   const isLive = item.type === "live";
@@ -2951,6 +2946,7 @@ function renderNetflixRows() {
   const grid = $("grid");
   const empty = $("emptyState");
   if (!grid) return;
+  const run = ++_rowsRun;
   const all = S.type === "vod" ? S.vod : S.series;
   const catMap = /* @__PURE__ */ new Map();
   for (const item of all) {
@@ -3017,6 +3013,7 @@ function renderNetflixRows() {
     return section;
   }
   function _renderBatch() {
+    if (run !== _rowsRun) return;
     const end = Math.min(rowIdx + RBATCH, rowsArr.length), poses = [];
     for (; rowIdx < end; rowIdx++) {
       const [catName, items] = rowsArr[rowIdx];
@@ -4139,9 +4136,7 @@ async function boot() {
       var _a2, _b2, _c2;
       document.querySelectorAll(".nav-btn[data-type]").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
-      if ((_a2 = S.panel) == null ? void 0 : _a2.open) {
-        closePanel == null ? void 0 : closePanel();
-      }
+      if ((_a2 = S.panel) == null ? void 0 : _a2.open) (S.panel.isVod ? closeVodPanel : closePanel)();
       S.type = btn.dataset.type;
       S.loading = false;
       S.cat = "";
@@ -4236,7 +4231,7 @@ async function boot() {
   });
   if ($("seriesPanel")) new MutationObserver(() => observeLazyImgs($("seriesPanel"))).observe($("seriesPanel"), { childList: true, subtree: true });
   (_m = $("seriesPanel")) == null ? void 0 : _m.addEventListener("click", (e) => {
-    if (e.target === $("seriesPanel")) closePanel();
+    if (e.target === $("seriesPanel")) (S.panel.isVod ? closeVodPanel : closePanel)();
   });
   new IntersectionObserver(
     (entries) => {
@@ -4252,16 +4247,17 @@ async function boot() {
       (_a2 = picker._closePicker) == null ? void 0 : _a2.call(picker, true);
       return;
     }
+    if ((_b2 = $("pip-player")) == null ? void 0 : _b2.classList.contains("pip-open")) {
+      PipPlayer.close();
+      if (S.panel.open) history.pushState({ pip: "series" }, "");
+      return;
+    }
     if (S.panel.open && S.panel.isVod) {
       closeVodPanel(true);
       return;
     }
     if (S.panel.open) {
       closePanel(true);
-      return;
-    }
-    if ((_b2 = $("pip-player")) == null ? void 0 : _b2.classList.contains("pip-open")) {
-      PipPlayer.close();
     }
   });
   function _copyFallback(text) {
@@ -4314,6 +4310,7 @@ async function boot() {
     var _a2;
     if (!((_a2 = $("pip-player")) == null ? void 0 : _a2.classList.contains("pip-open"))) return;
     const k = e.key;
+    if (/^(Escape|GoBack|BrowserBack|Back|Arrow.*)$/.test(k)) e.stopPropagation();
     if (["Escape", "GoBack", "BrowserBack", "Back"].includes(k)) {
       e.preventDefault();
       PipPlayer.close();

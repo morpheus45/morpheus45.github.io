@@ -123,21 +123,31 @@ async function signOut() {
     return;
   }
   const session = await getSession();
-  if (session) {
+  if (session) for (const t of ["sessions", "devices"]) {
     try {
-      await _supa.from("sessions").delete().eq("user_id", session.user.id);
+      await _supa.from(t).delete().eq("user_id", session.user.id).eq("device_id", getDeviceId());
     } catch (e) {
     }
   }
-  return _supa.auth.signOut();
+  return _supa.auth.signOut({ scope: "local" });
 }
 async function getProfile(userId) {
   if (!_supa) return null;
+  const cle = "pf_prof_" + userId;
   try {
-    const { data, error } = await _supa.from("profiles").select("*").eq("id", userId).single();
-    return error ? null : data;
+    const { data, error } = await _supa.from("profiles").select("*").eq("id", userId).maybeSingle();
+    if (error) throw error;
+    try {
+      localStorage.setItem(cle, JSON.stringify(data));
+    } catch (e) {
+    }
+    return data;
   } catch (e) {
-    return null;
+    try {
+      return JSON.parse(localStorage.getItem(cle));
+    } catch (e2) {
+      return null;
+    }
   }
 }
 function normalizeContentPolicy(value) {
