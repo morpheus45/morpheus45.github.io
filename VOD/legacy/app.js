@@ -817,27 +817,40 @@ function preparePlutoUrl(url) {
   const base = url.split("?")[0];
   return base + "?advertisingId=&appName=web&appVersion=unknown&clientTime=0&deviceDNT=0&deviceId=pipsily&deviceLat=0&deviceLon=0&deviceMake=web&deviceModel=web&deviceType=web&deviceVersion=unknown&includeExtendedEvents=false&marketingRegion=FR&sid=&userId=";
 }
+function favsOf(item) {
+  return PF_SYNC.favs(getFavs(), item, itemKey(item));
+}
 function isFav(item) {
-  return getFavs().some((x) => x.key === itemKey(item));
+  return favsOf(item).length > 0;
+}
+window.addEventListener("pf-sync", () => {
+  _invalidateCache();
+  _favVersion++;
+  if (!S.vod.length && !S.series.length) return;
+  const num = (k) => String(k).split("||", 2).join("||");
+  const favs = new Set(getFavs().map((f) => num(f.key || f.k)));
+  document.querySelectorAll("[data-key] .fav-btn, [data-key] .nrow-fav").forEach((b) => {
+    const k = b.closest("[data-key]").dataset.key;
+    if (!k.startsWith("live")) b.classList.toggle("is-fav", favs.has(num(k)));
+  });
+  if (S.favOnly) renderGrid(true);
+  renderPoursuivreRow();
+});
+function _progOf(item) {
+  const prog = getProg(), a = prog[itemKey(item)], b = prog[String(item.id || item.stream_id || "")];
+  return a && b ? (b.ts || 0) >= (a.ts || 0) ? b : a : a || b;
 }
 function getWatchPct(item) {
-  var _a, _b, _c, _d;
-  const prog = getProg();
-  const k1 = itemKey(item);
-  if (((_a = prog[k1]) == null ? void 0 : _a.pct) > 0) return prog[k1].pct;
-  const k2 = String(item.id || item.stream_id || "");
-  if (k2 && ((_b = prog[k2]) == null ? void 0 : _b.t) > 0 && ((_c = prog[k2]) == null ? void 0 : _c.d) > 0) return prog[k2].t / prog[k2].d;
-  if (item.type === "series" && k2) return ((_d = _getSeriesPctMap()[k2]) == null ? void 0 : _d.pct) || 0;
+  var _a;
+  const e = _progOf(item), k2 = String(item.id || item.stream_id || "");
+  if ((e == null ? void 0 : e.t) > 0 && e.d > 0) return e.t / e.d;
+  if ((e == null ? void 0 : e.pct) > 0) return e.pct > 1 ? e.pct / 100 : e.pct;
+  if (item.type === "series" && k2) return ((_a = _getSeriesPctMap()[k2]) == null ? void 0 : _a.pct) || 0;
   return 0;
 }
 function getWatchTs(item) {
-  var _a, _b;
-  const prog = getProg();
-  const k1 = itemKey(item);
-  if ((_a = prog[k1]) == null ? void 0 : _a.ts) return prog[k1].ts;
-  const k2 = String(item.id || item.stream_id || "");
-  if (k2 && ((_b = prog[k2]) == null ? void 0 : _b.ts)) return prog[k2].ts;
-  return 0;
+  var _a;
+  return ((_a = _progOf(item)) == null ? void 0 : _a.ts) || 0;
 }
 function forgetItemX(item) {
   const prog = getProg();
@@ -858,12 +871,8 @@ function forgetItemX(item) {
   if (typeof renderPoursuivreRow === "function") renderPoursuivreRow();
 }
 function toggleFav(item) {
-  const favs = getFavs();
-  const key = itemKey(item);
-  const idx = favs.findIndex((x) => x.key === key);
-  if (idx >= 0) favs.splice(idx, 1);
-  else favs.unshift({ key, item, at: Date.now() });
-  _cacheF = favs.slice(0, 500);
+  const key = itemKey(item), old = favsOf(item);
+  _cacheF = (old.length ? getFavs().filter((x) => !old.includes(x)) : [{ key, item, at: Date.now() }, ...getFavs()]).slice(0, 500);
   storeSet(STORE.favorites, _cacheF);
   _favVersion++;
   const fav = isFav(item);
@@ -3897,15 +3906,24 @@ function _renderPoursuivreRowInner() {
   } else {
     const all2 = type === "vod" ? S.vod : S.live;
     inProgress = all2.map((item) => {
-      const k1 = itemKey(item), k2 = String(item.id || item.stream_id || "");
-      const en = prog[k1] || prog[k2];
-      const rawPct = (en == null ? void 0 : en.pct) || ((en == null ? void 0 : en.t) > 0 && (en == null ? void 0 : en.d) > 0 ? en.t / en.d : 0);
+      const en = _progOf(item);
+      const rawPct = (en == null ? void 0 : en.t) > 0 && (en == null ? void 0 : en.d) > 0 ? en.t / en.d : (en == null ? void 0 : en.pct) || 0;
       const pct = rawPct > 1 ? rawPct / 100 : rawPct;
       return { item, pct, ts: (en == null ? void 0 : en.ts) || 0 };
     }).filter((x) => x.pct > 0.03 && x.pct < 0.97 && x.ts > 0 && !_hideXXXItem(x.item)).sort((a, b) => b.ts - a.ts).slice(0, 15);
   }
   const inProgKeys = new Set(inProgress.map((x) => itemKey(x.item)));
-  const favEntries = getFavs().filter((f) => f && f.item);
+  const cat = {}, favNum = (f) => String((f == null ? void 0 : f.key) || (f == null ? void 0 : f.k) || "").split("||");
+  getFavs().forEach((f) => {
+    if (favNum(f)[0] === type) cat[favNum(f)[1]] = null;
+  });
+  (type === "series" ? S.series : S.vod).forEach((x) => {
+    if (x.id in cat) cat[x.id] = x;
+  });
+  const favEntries = getFavs().map((f) => {
+    var _a;
+    return { item: cat[favNum(f)[1]] || (((_a = f == null ? void 0 : f.item) == null ? void 0 : _a.type) ? f.item : null) };
+  }).filter((f) => f.item);
   const favAutorises = new Set(appPolicyFilter(favEntries.map((f) => f.item)));
   const favItems = favEntries.filter((f) => {
     if (!favAutorises.has(f.item)) return false;
@@ -4107,6 +4125,7 @@ async function boot() {
     S._userId = ((_f = (_e = auth.session) == null ? void 0 : _e.user) == null ? void 0 : _f.id) || "err";
     S._isAdmin = auth.sub.plan === "admin" || (((_h = (_g = auth.session) == null ? void 0 : _g.user) == null ? void 0 : _h.email) || "").toLowerCase() === (window.PIPSILY_AUTH.ADMIN_EMAIL || "").toLowerCase();
     S._unlim = auth.sub.unlimited;
+    PF_SYNC.start(auth);
     S._contentPolicy = auth.sub && auth.sub.content_policy === "kids" ? "kids" : "all";
     const userBtns = $("topbarUserBtns");
     if (userBtns) userBtns.style.display = "flex";
