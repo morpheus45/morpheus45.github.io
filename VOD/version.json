@@ -1,12 +1,12 @@
 {
   "apk_version": 84,
   "apk_url": "https://github.com/morpheus45/pipsily-apk/releases/download/v84/PIPSILY.apk",
-  "changes": "Chaînes en direct : 12 s d'avance au départ pour absorber les creux du flux, reprise plus rapide après un refus du serveur, et plus d'abandon après une longue soirée.",
+  "changes": "Chaînes en direct : la réserve se remplit pendant la lecture pour mieux couvrir les trous de la chaîne, et après une coupure l'image repart avec sa vraie réserve.",
   "vpn_enabled": true,
   "tizen_version": 1,
   "tizen_url": "https://github.com/morpheus45/pipsily-apk/releases/download/tv-v1/PIPSILY-TV-signed.wgt",
   "tizen_changes": "Version initiale Samsung TV — Films, Séries, TV en direct",
   "car_version": 1084,
   "car_url": "https://github.com/morpheus45/pipsily-apk/releases/download/car-v1084/PIPSILY-CAR.apk",
-  "car_changes": "Chaînes en direct : 12 s d'avance au départ pour absorber les creux du flux, reprise plus rapide après un refus du serveur, et plus d'abandon après une longue soirée."
+  "car_changes": "Chaînes en direct : la réserve se remplit pendant la lecture pour mieux couvrir les trous de la chaîne, et après une coupure l'image repart avec sa vraie réserve."
 }
