@@ -220,7 +220,7 @@ button,select,input{ font:inherit }
   overflow-x:auto; overflow-y:hidden;
   padding:14px 0 10px;
   scroll-snap-type:x proximity;   /* mandatory trop agressif sur iOS touch */
-  touch-action:pan-x;             /* iOS : déléguer les swipes horizontaux */
+  touch-action:pan-x pan-y;             /* iOS : déléguer les swipes horizontaux */
   -webkit-overflow-scrolling:touch;
   border-bottom:1px solid var(--line);
   margin-bottom:4px;
@@ -270,7 +270,7 @@ button,select,input{ font:inherit }
   overflow-x:auto;
   padding:8px 4px 12px;   /* padding haut/bas pour laisser place aux outlines */
   scroll-snap-type:x proximity;   /* mandatory trop agressif sur iOS touch */
-  touch-action:pan-x;             /* iOS : déléguer les swipes horizontaux */
+  touch-action:pan-x pan-y;             /* iOS : déléguer les swipes horizontaux */
   -webkit-overflow-scrolling:touch;
 }
 .nou-row::-webkit-scrollbar{ height:3px }
@@ -1440,7 +1440,7 @@ button{ min-height:44px; touch-action:manipulation; -webkit-tap-highlight-color:
 /* ── Pilules qualité ── */
 .quality-pills{
   display:flex; gap:6px; align-items:center; flex-wrap:nowrap; overflow-x:auto;
-  touch-action:pan-x;   /* iOS : swipe horizontal dans la barre de filtres */
+  touch-action:pan-x pan-y;   /* iOS : swipe horizontal dans la barre de filtres */
   scrollbar-width:none;
 }
 .quality-pills::-webkit-scrollbar{ display:none }

@@ -188,4 +188,5 @@ html:not(.is-tv) .series-panel{ -webkit-backdrop-filter:none; backdrop-filter:no
   .sp-cover{ flex:none; width:min(230px,28vh); margin:14px 8px 22px }
   .vod-actions,.sp-series-actions{ max-width:560px }
 }
+@media (min-width:741px) and (max-height:500px){ html:not(.is-tv) .topbar{ position:static } }   /* téléphone couché : la hauteur sert au contenu */
 @media (prefers-reduced-motion:reduce){ body::before,.sp-cover{ animation:none } }
