@@ -1,6 +1,6 @@
 {
-  "apk_version": 86,
-  "apk_url": "https://github.com/morpheus45/pipsily-apk/releases/download/v86/PIPSILY.apk",
+  "apk_version": 87,
+  "apk_url": "https://github.com/morpheus45/pipsily-apk/releases/download/v87/PIPSILY.apk",
   "changes": "Chaînes en direct : quand le serveur ferme la connexion, la chaîne est rouverte pendant que l'avance continue de jouer, au lieu de figer l'image. Le VPN n'est plus refait pour rien après un refus du serveur.",
   "vpn_enabled": true,
   "tizen_version": 1,
