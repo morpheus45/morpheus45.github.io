@@ -6,7 +6,7 @@
   "tizen_version": 1,
   "tizen_url": "https://github.com/morpheus45/pipsily-apk/releases/download/tv-v1/PIPSILY-TV-signed.wgt",
   "tizen_changes": "Version initiale Samsung TV — Films, Séries, TV en direct",
-  "car_version": 1086,
-  "car_url": "https://github.com/morpheus45/pipsily-apk/releases/download/car-v1086/PIPSILY-CAR.apk",
+  "car_version": 1087,
+  "car_url": "https://github.com/morpheus45/pipsily-apk/releases/download/car-v1087/PIPSILY-CAR.apk",
   "car_changes": "Chaînes en direct : quand le serveur ferme la connexion, la chaîne est rouverte pendant que l'avance continue de jouer, au lieu de figer l'image. Le VPN n'est plus refait pour rien après un refus du serveur."
 }
