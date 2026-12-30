@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   PIPSILY — SINGULARITY sur téléphone. Chargée après styles.css, seulement
-   sous 740 px de large (voir index.html) : TV, tablettes et ordinateurs ne
-   la voient pas. Retirer la ligne <link> rend l'ancien écran.
+   PIPSILY — SINGULARITY sur téléphone et tablette. Chargée après styles.css,
+   sous 740 px de large et sur tout écran tactile (voir index.html) : TV et
+   ordinateurs ne la voient pas. Retirer la ligne <link> rend l'ancien écran.
    Fluidité : le ciel est une image fixe, les anneaux tournent par transform
    et opacity au fil du doigt (animation-timeline), sans script. Un moteur
    qui ne connaît pas animation-timeline montre des rangées à plat.
@@ -172,4 +172,20 @@ html:not(.is-tv) .series-panel{ -webkit-backdrop-filter:none; backdrop-filter:no
 .vod-play-btn{ flex-basis:100%; min-height:56px; border-radius:28px; background:var(--nc-grad); box-shadow:0 0 0 5px rgba(109,140,255,.22),0 8px 30px rgba(139,92,246,.5) }
 .vod-restart-btn,.fav-btn-large{ flex:1; justify-content:center; border-radius:28px; border-color:var(--nc-line); background:var(--nc-glass); color:#e6ebff }
 .sp-ep,.sp-tab{ border-color:var(--nc-line); background:var(--nc-glass) } .sp-tab--active{ background:var(--nc-grad) }
+
+/* ── Tablette, ou téléphone couché ── */
+@media (min-width:741px){
+  :root{ --bord:28px }
+  .nrow{ --w:168px; contain-intrinsic-size:auto 370px }
+  .nrow:first-child{ --w:min(240px,34vh); contain-intrinsic-size:auto 480px }
+  .nrow-title{ font-size:24px }
+  .controls-grid--four{ grid-template:"s q r" auto "p p p" auto/minmax(240px,1fr) minmax(0,auto) 150px }
+  #searchInput{ grid-area:s } #sortSelect{ grid-area:r } .quality-pills{ grid-area:q }
+  .grid{ grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:18px 14px }
+  .grid--live{ grid-template-columns:repeat(auto-fill,minmax(180px,1fr)) }
+  html:not(.is-tv) .nav-row{ left:calc(50% - 260px); right:auto; width:520px }
+  .sp-hero{ display:flex; align-items:center; gap:40px }
+  .sp-cover{ flex:none; width:min(230px,28vh); margin:14px 8px 22px }
+  .vod-actions,.sp-series-actions{ max-width:560px }
+}
 @media (prefers-reduced-motion:reduce){ body::before,.sp-cover{ animation:none } }

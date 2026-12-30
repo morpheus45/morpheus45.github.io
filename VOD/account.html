@@ -338,13 +338,13 @@
           <div class="card-title">Interface</div>
           <label>Choisissez l'apparence de l'application</label>
           <select id="ifaceSelect">
-            <option value="xstream">Par défaut (SINGULARITY mobile sur téléphone)</option>
-            <option value="cosmos">Cosmos TV (style Google TV)</option>
             <option value="nova">Nova (TV, visuel moderne)</option>
+            <option value="halo2">SINGULARITY (TV, espace 3D et tour d'anneaux)</option>
+            <option value="xstream">Par défaut (SINGULARITY mobile sur téléphone et tablette)</option>
+            <option value="cosmos">Cosmos TV (style Google TV)</option>
             <option value="bobine">Bobine (TV, table de montage)</option>
             <option value="vertige">Vertige (TV, carrousel 3D)</option>
             <option value="halo">HALO (TV, boussole et anneaux 3D)</option>
-            <option value="halo2">SINGULARITY (TV, espace 3D et tour d'anneaux)</option>
           </select>
           <button class="btn btn-primary" onclick="applyIface()">Appliquer</button>
           <div class="msg" id="ifaceMsg"></div>
@@ -375,8 +375,8 @@
           const _isTV = /AndroidTV|GoogleTV|SmartTV/i.test(navigator.userAgent)
                      || /\bTV\b/.test(navigator.userAgent)
                      || window.PIPSILY_NATIVE === "android_tv";
-          // Cosmos si choisi, ou par défaut sur TOUTES les TV
-          if(sel) sel.value = (_theme === "nova" || _theme === "bobine" || _theme === "vertige" || _theme === "halo" || _theme === "halo2") ? _theme : (_theme === "cosmos" || (_theme === null && _isTV)) ? "cosmos" : "xstream";
+          // Le thème choisi, sinon Nova par défaut sur TOUTES les TV
+          if(sel) sel.value = (_theme === "nova" || _theme === "bobine" || _theme === "vertige" || _theme === "halo" || _theme === "halo2") ? _theme : _theme === "cosmos" ? "cosmos" : (_theme === null && _isTV) ? "nova" : "xstream";
         }
       }catch(e){}
 

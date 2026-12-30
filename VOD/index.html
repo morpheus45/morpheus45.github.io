@@ -4,7 +4,8 @@
   <script>
     /* Routage interface — le choix s'applique PARTOUT : si l'utilisateur a choisi
        Cosmos (sélecteur dans Réglages), on l'ouvre quel que soit l'appareil.
-       Par défaut (aucun choix), Cosmos sur TOUTES les TV ; Xstream ailleurs. */
+       Par défaut (aucun choix), Nova sur TOUTES les TV ; Xstream ailleurs. */
+    var _tactile = false;
     try{
       var _isTV = /AndroidTV|GoogleTV|SmartTV/i.test(navigator.userAgent)
                || /\bTV\b/.test(navigator.userAgent)
@@ -16,14 +17,17 @@
       // cosmos.html). On efface aussi un choix devenu piégeux.
       var _moderne = false;
       try { new Function("var o = {}; return o?.x;"); _moderne = true; } catch(e) {}
+      // Téléphone ou tablette, droit ou couché (même condition dans cosmos.html)
+      _tactile = _moderne && !_isTV && (matchMedia('(pointer:coarse)').matches || (screen.width<=740 && screen.height>screen.width));
       if(!_moderne){
         if(_theme==='cosmos' || _theme==='nova' || _theme==='bobine' || _theme==='vertige' || _theme==='halo' || _theme==='halo2'){ try{ localStorage.removeItem('pf_theme'); }catch(e){} }
-      }else if(!_isTV && screen.width<=740 && screen.height>screen.width){
-        /* Téléphone tenu droit : toujours cette page-ci, SINGULARITY téléphone (singularity-tel.css),
-           même si un thème TV a été choisi (il s'y afficherait en tout petit) ;
-           même condition dans cosmos.html, sinon les deux pages se renverraient l'une à l'autre. */
+      }else if(_tactile){
+        /* Toujours cette page-ci, SINGULARITY tactile (singularity-tel.css), même si un thème TV
+           a été choisi (il se pilote à la télécommande) ; même condition dans cosmos.html,
+           sinon les deux pages se renverraient l'une à l'autre. */
       }else if(_theme==='nova' || _theme==='bobine' || _theme==='vertige' || _theme==='halo' || _theme==='halo2'){ location.replace('./' + _theme + '.html'); }
-      else if(_theme==='cosmos' || (_theme===null && _isTV)){ location.replace('./cosmos.html'); }
+      else if(_theme==='cosmos'){ location.replace('./cosmos.html'); }
+      else if(_theme===null && _isTV){ location.replace('./nova.html'); }
     }catch(e){}
   </script>
   <meta charset="UTF-8" />
@@ -78,8 +82,19 @@
         media="(device-width:1024px) and (device-height:1366px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)"
         href="./icons/splash/splash-2048x2732.png" />
   <link rel="stylesheet" href="styles.css?v=107" />
-  <!-- SINGULARITY sur téléphone (voir l'en-tête du fichier) -->
-  <link rel="stylesheet" href="singularity-tel.css?v=1" media="(max-width:740px)" />
+  <!-- SINGULARITY sur téléphone et tablette (voir l'en-tête du fichier) -->
+  <link id="cssTel" rel="stylesheet" href="singularity-tel.css?v=2" media="(max-width:740px)" />
+  <script>
+    /* Écran tactile plus large que 740 px : les règles du téléphone s'appliquent, celles de la TV non */
+    if(_tactile) try{
+      document.getElementById('cssTel').media = 'all';
+      [].forEach.call(document.querySelector('link[href^="styles.css"]').sheet.cssRules, function(r){
+        var m = r.media && r.media.mediaText;
+        if(/max-width: ?740px/.test(m)) r.media.mediaText = 'all';
+        else if(/min-width: ?960px/.test(m)) r.media.mediaText = 'not all';
+      });
+    }catch(e){}
+  </script>
   <script>
     /* Détection TV précoce — avant le 1er rendu, pour éviter tout flash */
     if(/AndroidTV|GoogleTV|SmartTV/i.test(navigator.userAgent) ||
@@ -371,7 +386,7 @@
       }, { passive:true });
       /* Dock mobile : sortir la nav-row de la topbar (son backdrop-filter
          piège le position:fixed — containing block) */
-      var mq = window.matchMedia("(max-width:740px)");
+      var mq = window.matchMedia(_tactile ? "all" : "(max-width:740px)");
       var ask = document.getElementById("dockAsk"), list = document.getElementById("dockList"),
           fav = document.getElementById("favFilterBtn"), inp = document.getElementById("searchInput");
       ask.onclick = function(){ window.scrollTo(0, 0); inp.focus({ preventScroll:true }); };

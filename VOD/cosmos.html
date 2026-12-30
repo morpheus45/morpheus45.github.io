@@ -3159,13 +3159,13 @@ const THEME_CUR='cosmos', THEME_LABEL='Cosmos TV';
 const THEME_FILES={xstream:'./index.html',cosmos:'./cosmos.html',nova:'./nova.html',bobine:'./bobine.html',vertige:'./vertige.html',halo:'./halo.html',halo2:'./halo2.html'};
 function openIfacePicker(){
   const items=[
+    {label:'Nova — visuel moderne',value:'nova'},
+    {label:'SINGULARITY — espace 3D et tour d’anneaux',value:'halo2'},
     {label:'PIPSILY Xstream — PC et mobile',value:'xstream'},
     {label:'Cosmos TV — style Google TV',value:'cosmos'},
-    {label:'Nova — visuel moderne',value:'nova'},
     {label:'Bobine — la table de montage',value:'bobine'},
     {label:'Vertige — carrousel 3D, écran vivant',value:'vertige'},
     {label:'HALO — boussole et anneaux 3D',value:'halo'},
-    {label:'SINGULARITY — espace 3D et tour d’anneaux',value:'halo2'},
   ];
   items.forEach(it=>{it.active=(it.value===THEME_CUR);});
   openPicker('Interface','L\'apparence change ; le compte, les favoris et la progression restent.',items,Math.max(0,items.findIndex(i=>i.active)),it=>{
@@ -4030,8 +4030,8 @@ setTimeout(()=>{$('loading').hidden=true;},25000);
            || window.PIPSILY_NATIVE === 'android_tv';
   // Hors TV : on reste sur Cosmos UNIQUEMENT si l'utilisateur l'a choisi explicitement.
   var _wantsCosmos = false; try{ _wantsCosmos = localStorage.getItem('pf_theme') === 'cosmos'; }catch(e){}
-  // Téléphone tenu droit : toujours index.html, SINGULARITY téléphone (même condition là-bas)
-  if(screen.width<=740 && screen.height>screen.width) _wantsCosmos = false;
+  // Téléphone et tablette : toujours index.html, SINGULARITY tactile (même condition là-bas)
+  if(matchMedia('(pointer:coarse)').matches || (screen.width<=740 && screen.height>screen.width)) _wantsCosmos = false;
   if(!_isTV && !_wantsCosmos){ location.replace('./index.html'); return; }
   // Auth identique à VOD : même Supabase, même session partagée (origine commune)
   if(window.PIPSILY_AUTH&&window.PIPSILY_AUTH.authGate){
