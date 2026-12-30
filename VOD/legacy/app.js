@@ -2888,6 +2888,7 @@ function loadMore() {
   }
   S.loading = false;
 }
+const _vueRangs = () => !S.cat && !S.search && !S.favOnly && (S.type === "live" ? !!window._tactile : !S.quality);
 const NROW_MAX = 24;
 let _rowsRun = 0;
 function makeNrowCard(item) {
@@ -2903,7 +2904,7 @@ function makeNrowCard(item) {
   const progBar = pct > 0.03 && pct < 0.97 ? `<div class="card-prog-bar"><div class="card-prog-fill" style="width:${Math.round(pct * 100)}%"></div></div>` : "";
   card.innerHTML = `
     <div class="nrow-media">
-      ${poster ? `<img data-src="${esc(poster)}" alt="">` : `<div class="nrow-placeholder">${isSeries ? "📺" : "🎬"}</div>`}
+      ${poster ? `<img data-src="${esc(poster)}" alt="">` : `<div class="nrow-placeholder">${isLive ? esc(item.title) : isSeries ? "📺" : "🎬"}</div>`}
       ${item.quality ? `<span class="nrow-qual">${esc(item.quality)}</span>` : ""}
       <div class="nrow-overlay"><span class="nrow-play">▶</span></div>
       <button class="nrow-fav ${isFav(item) ? "is-fav" : ""}" type="button" aria-label="Favori">♥</button>
@@ -2918,7 +2919,7 @@ function makeNrowCard(item) {
       this.style.display = "none";
       const ph = document.createElement("div");
       ph.className = "nrow-placeholder";
-      ph.textContent = isSeries ? "📺" : "🎬";
+      ph.textContent = isLive ? item.title : isSeries ? "📺" : "🎬";
       this.parentNode.insertBefore(ph, this);
     };
   }
@@ -2928,9 +2929,11 @@ function makeNrowCard(item) {
     e.currentTarget.classList.toggle("is-fav", isFav(item));
   });
   const activate = () => {
+    var _a, _b;
     if (item.type === "series") openPanel(item);
-    else if (item.type === "live") playItem(item);
-    else openVodPanel(item);
+    else if (!isLive) openVodPanel(item);
+    else if (item._variants && item._variants.length > 1) openLivePicker(item);
+    else playItem(((_b = (_a = item._variants) == null ? void 0 : _a[0]) == null ? void 0 : _b.item) || item);
   };
   card.addEventListener("click", (e) => {
     if (!e.target.closest(".nrow-fav")) activate();
@@ -2956,11 +2959,13 @@ function renderNetflixRows() {
   const empty = $("emptyState");
   if (!grid) return;
   const run = ++_rowsRun;
-  const all = S.type === "vod" ? S.vod : S.series;
+  const live = S.type === "live";
+  const all = live ? filtered() : S.type === "vod" ? S.vod : S.series;
+  const parPays = live && !S.country && !!window.PF_XT;
   const catMap = /* @__PURE__ */ new Map();
   for (const item of all) {
-    const cat = item.category_name || "Autre";
-    if (_isAdultCat(cat)) continue;
+    const cat = parPays && _xCode(item) || item.category_name || "Autre";
+    if (_isAdultCat(item.category_name)) continue;
     if (_isVostfr(item)) continue;
     if (!catMap.has(cat)) catMap.set(cat, []);
     catMap.get(cat).push(item);
@@ -2986,12 +2991,13 @@ function renderNetflixRows() {
   function _buildRow(catName, items) {
     totalItems += items.length;
     const section = document.createElement("div");
-    section.className = "nrow";
+    section.className = live ? "nrow nrow--live" : "nrow";
     const hdr = document.createElement("div");
     hdr.className = "nrow-hdr";
     const titleEl = document.createElement("h3");
     titleEl.className = "nrow-title";
-    titleEl.textContent = displayCatName(catName);
+    const pays = parPays && _xCode(items[0]) === catName;
+    titleEl.textContent = pays ? PF_XT.label(catName) : live ? displayCat(catName) : displayCatName(catName);
     hdr.appendChild(titleEl);
     section.appendChild(hdr);
     const strip = document.createElement("div");
@@ -3005,6 +3011,13 @@ function renderNetflixRows() {
     allTile.innerHTML = `<div class="nrow-media nrow-all-media"><span class="nrow-all-arrow">→</span><span class="nrow-all-label">Voir tout</span><span class="nrow-all-count">(${items.length})</span></div>`;
     allTile.addEventListener("click", () => {
       var _a;
+      if (pays) {
+        S.country = catName;
+        PF_XT.setCountry(catName);
+        render();
+        scrollTo(0, 0);
+        return;
+      }
       S.cat = catName;
       const sel = $("categorySelect");
       if (sel) sel.value = catName;
@@ -3012,7 +3025,7 @@ function renderNetflixRows() {
         (b) => b.classList.toggle("cat-pill--active", b.dataset.cat === catName)
       );
       const g = $("grid");
-      if (g) g.className = "grid";
+      if (g) g.className = live ? "grid grid--live" : "grid";
       S.shown[S.type] = PER_PAGE;
       renderGrid(true);
     });
@@ -3072,7 +3085,7 @@ function render() {
   const catsForSelect = cats.filter((c) => !_isAdultCat(c) && !/vostfr/i.test(c));
   $("categorySelect").innerHTML = `<option value="">Toutes les catégories</option>` + catsForSelect.map((c) => `<option value="${esc(c)}"${c === S.cat ? " selected" : ""}>${esc(displayCat(c))}</option>`).join("");
   renderCatPills(cats);
-  const useNetflix = S.type !== "live" && !S.search && !S.quality && !S.cat && !S.favOnly;
+  const useNetflix = _vueRangs();
   const grid = $("grid");
   if (grid) grid.className = useNetflix ? "netflix-rows" : S.type === "live" ? "grid grid--live" : "grid";
   S.shown[S.type] = PER_PAGE;
@@ -3158,7 +3171,7 @@ function renderCatPills(cats) {
       pills.querySelectorAll(".cat-pill[data-cat]").forEach(
         (b) => b.classList.toggle("cat-pill--active", b.dataset.cat === S.cat)
       );
-      const useNetflix = !S.cat && !S.search && !S.quality;
+      const useNetflix = _vueRangs();
       const g = $("grid");
       if (g) g.className = useNetflix ? "netflix-rows" : S.type === "live" ? "grid grid--live" : "grid";
       if (useNetflix) renderNetflixRows();
@@ -3237,7 +3250,7 @@ function openSearchOverlay() {
       S.search = inp.value.trim();
       $("searchInput").value = S.search;
       S.shown[S.type] = PER_PAGE;
-      const useNetflix = !S.cat && !S.search && !S.quality;
+      const useNetflix = _vueRangs();
       const g = $("grid");
       if (g) g.className = useNetflix ? "netflix-rows" : S.type === "live" ? "grid grid--live" : "grid";
       if (useNetflix) renderNetflixRows();
