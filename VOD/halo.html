@@ -2990,7 +2990,8 @@ function renderSettings(){
       if(items[_i].action === 'iface' || items[_i].action === 'parental') items.splice(_i,1);
     }
   }
-  if(_cosIsAdmin())items.push({label:'⚙ Admin',desc:'Ouvrir le panneau d\'administration',action:'admin'});
+  if(_cosIsAdmin())items.push({label:'⚙ Admin',desc:'Ouvrir le panneau d\'administration',action:'admin'},
+    {label:'Mettre à jour le catalogue',desc:'Va chercher les nouveautés chez le fournisseur (environ 10 minutes)',action:'majcat'});
   items.push(
     {label:'Vérifier mise à jour',desc:'Télécharger et installer la dernière version',action:'update'},
     {label:'Rafraîchir le contenu',desc:'Cache actuel : '+cacheAge,action:'refresh'},
@@ -3006,6 +3007,17 @@ function renderSettings(){
     el.innerHTML=`${esc(it.label)}<div class="set-desc">${esc(it.desc)}</div>`;
     list.appendChild(el);
   });
+}
+// Lance l'action GitHub « Refresh IPTV Data » (fonction Supabase maj-catalogue, administrateur seulement)
+async function lancerMaj(){
+  cosToast('Mise à jour du catalogue','Demande envoyée…');
+  let ok=false,m='Pas de réponse, réessayez';
+  try{
+    const s=await window.PIPSILY_AUTH.getSession();
+    const r=await fetch('https://gwmuazostbbgroplnlql.supabase.co/functions/v1/maj-catalogue',{method:'POST',headers:{Authorization:'Bearer '+s.access_token}});
+    ok=r.ok;m=(await r.json()).message||m;
+  }catch(e){}
+  cosToast(ok?'Mise à jour lancée':'Mise à jour non lancée',ok?'Dans 10 minutes environ, choisissez « Actualiser »':m);
 }
 function activateSetting(idx){
   const items=qAll('.set-item');
@@ -3044,6 +3056,7 @@ function activateSetting(idx){
   else if(action==='country'){openCountryPicker();}
   else if(action==='parental'){openParental();}
   else if(action==='admin'){location.href='./admin.html';}
+  else if(action==='majcat'){lancerMaj();}
   else if(action==='logout'){openLogoutConfirm();}
   else if(action==='apps'){
     // Interrupteur étagère d'applications (Cosmos TV uniquement)

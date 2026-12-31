@@ -3193,7 +3193,8 @@ function renderSettings(){
       if(items[_i].action === 'iface' || items[_i].action === 'parental') items.splice(_i,1);
     }
   }
-  if(_cosIsAdmin())items.push({label:'⚙ Admin',desc:'Ouvrir le panneau d\'administration',action:'admin'});
+  if(_cosIsAdmin())items.push({label:'⚙ Admin',desc:'Ouvrir le panneau d\'administration',action:'admin'},
+    {label:'Mettre à jour le catalogue',desc:'Va chercher les nouveautés chez le fournisseur (environ 10 minutes)',action:'majcat'});
   items.push(
     {label:'Vérifier mise à jour',desc:'Télécharger et installer la dernière version',action:'update'},
     {label:'Rafraîchir le contenu',desc:'Cache actuel : '+cacheAge,action:'refresh'},
@@ -3209,6 +3210,17 @@ function renderSettings(){
     el.innerHTML=`${esc(it.label)}<div class="set-desc">${esc(it.desc)}</div>`;
     list.appendChild(el);
   });
+}
+// Lance l'action GitHub « Refresh IPTV Data » (fonction Supabase maj-catalogue, administrateur seulement)
+async function lancerMaj(){
+  cosToast('Mise à jour du catalogue','Demande envoyée…');
+  let ok=false,m='Pas de réponse, réessayez';
+  try{
+    const s=await window.PIPSILY_AUTH.getSession();
+    const r=await fetch('https://gwmuazostbbgroplnlql.supabase.co/functions/v1/maj-catalogue',{method:'POST',headers:{Authorization:'Bearer '+s.access_token}});
+    ok=r.ok;m=(await r.json()).message||m;
+  }catch(e){}
+  cosToast(ok?'Mise à jour lancée':'Mise à jour non lancée',ok?'Dans 10 minutes environ, choisissez « Actualiser »':m);
 }
 function activateSetting(idx){
   const items=qAll('.set-item');
@@ -3247,6 +3259,7 @@ function activateSetting(idx){
   else if(action==='country'){openCountryPicker();}
   else if(action==='parental'){openParental();}
   else if(action==='admin'){location.href='./admin.html';}
+  else if(action==='majcat'){lancerMaj();}
   else if(action==='logout'){openLogoutConfirm();}
   else if(action==='apps'){
     // Interrupteur étagère d'applications (Cosmos TV uniquement)
@@ -5392,6 +5405,7 @@ const SET={
   sysset:[3,'Réglages de la TV','M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4','Ouvre les réglages complets d’Android.'],
   update:[3,'Mise à jour','M12 4v11M7 11l5 5 5-5M4 20h16','Cherche une nouvelle version et propose de l’installer.',()=>{try{return 'Version '+window.AndroidBridge.getApkVersion();}catch(e){return '';}}],
   refresh:[3,'Actualiser le catalogue','M20 12a8 8 0 1 1-2-5M20 3v5h-5','Recharge les films, les séries et les chaînes.',d=>{const m=parseInt(d.split(': ')[1],10);return isNaN(m)?'':m<1?'à l’instant':'il y a '+(m<60?m+' min':m<2880?Math.round(m/60)+' h':Math.round(m/1440)+' jours');}],
+  majcat:[3,'Mettre à jour le catalogue','M12 16V4M7 9l5-5 5 5M4 20h16','Va chercher les nouveautés chez le fournisseur. Environ 10 minutes, puis « Actualiser le catalogue ».'],
   reload:[3,'Recharger l’application','M13 3L5 14h6l-1 7 8-11h-6z','Utile si l’affichage semble bloqué.'],
 };
 const svg=p=>'<svg viewBox="0 0 24 24"><path d="'+p+'"/></svg>';
