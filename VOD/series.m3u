@@ -1,4 +1,14 @@
 #EXTM3U
+#EXTINF:-1 tvg-logo="https://image.tmdb.org/t/p/w600_and_h900_bestv2/1yEoXoaqm9ANQeoSID2PEAlzfxn.jpg" group-title="FR - NETFLIX",High Korea: Under the Influence
+http://flux.invalid/player_api.php?username=u&password=p&action=get_series_info&series_id=58646
+#EXTINF:-1 tvg-logo="https://image.tmdb.org/t/p/w600_and_h900_bestv2/8AWSUBDWug7Tv0qKy1BVcdjYBmn.jpg" group-title="FR - NETFLIX",La Révolte
+http://flux.invalid/player_api.php?username=u&password=p&action=get_series_info&series_id=58645
+#EXTINF:-1 tvg-logo="https://image.tmdb.org/t/p/w600_and_h900_bestv2/5dOKt1uO1FeB8bgmgC6JTX93hh7.jpg" group-title="FR - DOCUMENTAIRE",L’Affaire Françoise Claustre
+http://flux.invalid/player_api.php?username=u&password=p&action=get_series_info&series_id=58643
+#EXTINF:-1 tvg-logo="https://image.tmdb.org/t/p/w600_and_h900_bestv2/qXbqLFCRiOZCUPRKUexSk85afh4.jpg" group-title="FR - DOCUMENTAIRE",La fabrique de la magie
+http://flux.invalid/player_api.php?username=u&password=p&action=get_series_info&series_id=58641
+#EXTINF:-1 tvg-logo="https://image.tmdb.org/t/p/w600_and_h900_bestv2/6ivzisFl0j96onedv15IfS6FwOi.jpg" group-title="CA - QUEBECOIS",Roast Juste Pour Rire
+http://flux.invalid/player_api.php?username=u&password=p&action=get_series_info&series_id=58638
 #EXTINF:-1 tvg-logo="https://image.tmdb.org/t/p/w600_and_h900_bestv2/rcUFHv5S7eY0nArCYfZlmGXih4J.jpg" group-title="FR - ANIME",Sugar Apple Fairy Tale [VOSTFR]
 http://flux.invalid/player_api.php?username=u&password=p&action=get_series_info&series_id=58618
 #EXTINF:-1 tvg-logo="https://image.tmdb.org/t/p/w600_and_h900_bestv2/og6owqe2vPaVptvyEiIJgzDar8F.jpg" group-title="FR - DOCUMENTAIRE",Mon meurtre préféré [VOSTFR]
