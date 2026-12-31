@@ -1973,7 +1973,7 @@ const _isAdultCat = (c) => {
   if (/\bxxx\s*$/i.test(c)) return true;
   return false;
 };
-const _isVostfr = (x) => /vostfr/i.test(x.title || "") || /vostfr/i.test(x.category_name || "");
+const _isVostfr = (x) => /vostfr/i.test(x.title || "") && !/\bhdts\b/i.test(x.title || "") || /vostfr/i.test(x.category_name || "");
 function appPolicyFilter(list) {
   const A = window.PIPSILY_AUTH;
   if (!A || !A.contentFilter) return list || [];
