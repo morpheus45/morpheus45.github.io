@@ -1372,7 +1372,7 @@ function genreLabel(cat){
 function normalise(raw,isSerie){
   if(!raw)return null;
   const title=raw.title||raw.name||'';
-  if(!title||/\bvostfr\b/i.test(title))return null;
+  if(!title||/\bvostfr\b/i.test(title)&&!/\bhdts\b/i.test(title))return null;   // VOSTFR masqué, sauf HDTS
   return{
     title:cleanTitle(title),
     image:raw.stream_icon||raw.image||raw.cover||raw.poster||'',

@@ -2284,8 +2284,8 @@ const _isAdultCat = c => {
   return false;
 };
 
-// VOSTFR — toujours masqué (titre ou catégorie)
-const _isVostfr = x => /vostfr/i.test(x.title || "") || /vostfr/i.test(x.category_name || "");
+// VOSTFR — masqué (titre ou catégorie), sauf les films notés HDTS
+const _isVostfr = x => /vostfr/i.test(x.title || "") && !/\bhdts\b/i.test(x.title || "") || /vostfr/i.test(x.category_name || "");
 
 // ══════ RESTRICTION DE CONTENU PAR COMPTE ═══════════════════════
 // <content-policy>
