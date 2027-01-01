@@ -1,4 +1,8 @@
 #EXTM3U
+#EXTINF:-1 tvg-logo="https://image.tmdb.org/t/p/w600_and_h900_bestv2/8a1g0odNDCQpd99ODnNZ7G9UbIC.jpg" group-title="FR - NETFLIX",Mark Rober's SCHOOLED!
+http://flux.invalid/player_api.php?username=u&password=p&action=get_series_info&series_id=58680
+#EXTINF:-1 tvg-logo="https://image.tmdb.org/t/p/w600_and_h900_bestv2/cDjsbLykcQqBoup7AkXH0KE74hJ.jpg" group-title="FR - NETFLIX",The Twin
+http://flux.invalid/player_api.php?username=u&password=p&action=get_series_info&series_id=58677
 #EXTINF:-1 tvg-logo="https://image.tmdb.org/t/p/w600_and_h900_bestv2/pux1rUIbIeuX7deW3sMka9Y9z7y.jpg" group-title="FR - DRAME",The Day
 http://flux.invalid/player_api.php?username=u&password=p&action=get_series_info&series_id=58664
 #EXTINF:-1 tvg-logo="https://image.tmdb.org/t/p/w600_and_h900_bestv2/5kth52bw4w3nJVCiP8X68LVHx8V.jpg" group-title="FR - ACTION",Code Rouge
