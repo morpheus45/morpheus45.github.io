@@ -1,4 +1,18 @@
 #EXTM3U
+#EXTINF:-1 tvg-logo="https://image.tmdb.org/t/p/w600_and_h900_bestv2/1hksIYHtsHCG70nZKbnrYBPk600.jpg" group-title="FR - LATEST MOVIES",Derniers glaciers, l’Islande face au temps - 2026
+http://flux.invalid/movie/u/p/1524772.mp4
+#EXTINF:-1 tvg-logo="https://image.tmdb.org/t/p/w600_and_h900_bestv2/oE6m9muTA9MNRCz19tjkQP1VZMr.jpg" group-title="FR - LATEST MOVIES",George Michael : The Faith Tour - 2026 [VOSTFR]
+http://flux.invalid/movie/u/p/1524771.mp4
+#EXTINF:-1 tvg-logo="https://image.tmdb.org/t/p/w600_and_h900_bestv2/vYoXZdBS3JjOV55991sqhyBtNJ1.jpg" group-title="FR - LATEST MOVIES",Casse-Noisette ou le Royaume de la nuit - 2026
+http://flux.invalid/movie/u/p/1524750.mp4
+#EXTINF:-1 tvg-logo="https://image.tmdb.org/t/p/w600_and_h900_bestv2/nwASgaOJEQEkuEVeLSfFAvicAgv.jpg" group-title="FR - LATEST MOVIES",Christelle Chollet - Reconditionnée - 2026
+http://flux.invalid/movie/u/p/1524749.mp4
+#EXTINF:-1 tvg-logo="https://image.tmdb.org/t/p/w600_and_h900_bestv2/psJU0sOk56dm3wmcPCuJE7bNaFG.jpg" group-title="FR - LATEST MOVIES",Iron Maiden: Burning Ambition - 2026 [VOSTFR]
+http://flux.invalid/movie/u/p/1524748.mp4
+#EXTINF:-1 tvg-logo="https://image.tmdb.org/t/p/w600_and_h900_bestv2/psJU0sOk56dm3wmcPCuJE7bNaFG.jpg" group-title="FR - LATEST MOVIES",Iron Maiden: Burning Ambition - 2026
+http://flux.invalid/movie/u/p/1524746.mp4
+#EXTINF:-1 tvg-logo="https://image.tmdb.org/t/p/w600_and_h900_bestv2/zDSBxNZB3O6JStsATmQzaDwuCgv.jpg" group-title="FR - LATEST MOVIES",À bras-le-corps - 2026
+http://flux.invalid/movie/u/p/1524741.mp4
 #EXTINF:-1 tvg-logo="https://image.tmdb.org/t/p/w600_and_h900_bestv2/1z7IwJBQSKVY7BPLYOOS3ZNWM53.jpg" group-title="FR - HORREUR & THRILLER",Mystic River - 2003
 http://flux.invalid/movie/u/p/1524584.mkv
 #EXTINF:-1 tvg-logo="https://image.tmdb.org/t/p/w600_and_h900_bestv2/bBRNwSaXHGV52oL0JmRvF7HIAQ8.jpg" group-title="FR - LATEST MOVIES",The Trust : Une philanthropie royale - 2026 [VOSTFR]

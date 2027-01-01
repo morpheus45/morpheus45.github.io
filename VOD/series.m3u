@@ -1,4 +1,12 @@
 #EXTM3U
+#EXTINF:-1 tvg-logo="https://image.tmdb.org/t/p/w600_and_h900_bestv2/pux1rUIbIeuX7deW3sMka9Y9z7y.jpg" group-title="FR - DRAME",The Day
+http://flux.invalid/player_api.php?username=u&password=p&action=get_series_info&series_id=58664
+#EXTINF:-1 tvg-logo="https://image.tmdb.org/t/p/w600_and_h900_bestv2/5kth52bw4w3nJVCiP8X68LVHx8V.jpg" group-title="FR - ACTION",Code Rouge
+http://flux.invalid/player_api.php?username=u&password=p&action=get_series_info&series_id=58663
+#EXTINF:-1 tvg-logo="https://image.tmdb.org/t/p/w600_and_h900_bestv2/bw4n4eRzlDUzsfI6EeViuhZNPcb.jpg" group-title="FR - ASIATIQUE",We Live In Nanjing [VOSTFR]
+http://flux.invalid/player_api.php?username=u&password=p&action=get_series_info&series_id=58662
+#EXTINF:-1 tvg-logo="https://image.tmdb.org/t/p/w600_and_h900_bestv2/mCafSOuO3PqgoxaweNCo45KpctE.jpg" group-title="FR - ANIME",Kenshin le vagabond [VOSTFR]
+http://flux.invalid/player_api.php?username=u&password=p&action=get_series_info&series_id=58661
 #EXTINF:-1 tvg-logo="https://image.tmdb.org/t/p/w600_and_h900_bestv2/1yEoXoaqm9ANQeoSID2PEAlzfxn.jpg" group-title="FR - NETFLIX",High Korea: Under the Influence
 http://flux.invalid/player_api.php?username=u&password=p&action=get_series_info&series_id=58646
 #EXTINF:-1 tvg-logo="https://image.tmdb.org/t/p/w600_and_h900_bestv2/8AWSUBDWug7Tv0qKy1BVcdjYBmn.jpg" group-title="FR - NETFLIX",La Révolte
@@ -2707,8 +2715,6 @@ http://flux.invalid/player_api.php?username=u&password=p&action=get_series_info&
 http://flux.invalid/player_api.php?username=u&password=p&action=get_series_info&series_id=43731
 #EXTINF:-1 tvg-logo="https://image.tmdb.org/t/p/w600_and_h900_bestv2/9VkUMUiDMr1OFpSjCzFQaeiHJYw.jpg" group-title="FR - DRAME",Ceux qui restent
 http://flux.invalid/player_api.php?username=u&password=p&action=get_series_info&series_id=43730
-#EXTINF:-1 tvg-logo="https://image.tmdb.org/t/p/w600_and_h900_bestv2/hmNbB68i1zQ7xq7MY82eBujziYF.jpg" group-title="FR - ACTION",Code Rouge [VOSTFR]
-http://flux.invalid/player_api.php?username=u&password=p&action=get_series_info&series_id=43729
 #EXTINF:-1 tvg-logo="https://image.tmdb.org/t/p/w600_and_h900_bestv2/hzeirSF6bRjssDh5JFrm5WRwFLd.jpg" group-title="FR - ACTION",Scorpion
 http://flux.invalid/player_api.php?username=u&password=p&action=get_series_info&series_id=43728
 #EXTINF:-1 tvg-logo="https://image.tmdb.org/t/p/w600_and_h900_bestv2/rQJKfadORdmznHxKmM2g8Qti6DU.jpg" group-title="FR - ACTION",SEAL Team
@@ -9243,7 +9249,7 @@ http://flux.invalid/player_api.php?username=u&password=p&action=get_series_info&
 http://flux.invalid/player_api.php?username=u&password=p&action=get_series_info&series_id=10073
 #EXTINF:-1 tvg-logo="http://wtv.la:900/images/sQ6nRFLRLFrpJu3fDs9D5EzlKh2_big.jpg" group-title="FR - ANIME",Kingdom ANIME
 http://flux.invalid/player_api.php?username=u&password=p&action=get_series_info&series_id=10072
-#EXTINF:-1 tvg-logo="http://wtv.la:900/images/wXpm44wz2fR1tf5sePnOFrFxAIA_big.jpg" group-title="FR - NETFLIX",Chère petite
+#EXTINF:-1 tvg-logo="https://image.tmdb.org/t/p/w600_and_h900_bestv2/wXpm44wz2fR1tf5sePnOFrFxAIA.jpg" group-title="FR - NETFLIX",Chère petite
 http://flux.invalid/player_api.php?username=u&password=p&action=get_series_info&series_id=10069
 #EXTINF:-1 tvg-logo="https://image.tmdb.org/t/p/w600_and_h900_bestv2/lldKpGEOlHJXMkb1pi7s7xCExmX.jpg" group-title="FR - ACTION",Walker, Texas Ranger
 http://flux.invalid/player_api.php?username=u&password=p&action=get_series_info&series_id=10057
