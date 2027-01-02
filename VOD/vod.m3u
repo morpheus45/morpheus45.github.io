@@ -1,4 +1,8 @@
 #EXTM3U
+#EXTINF:-1 tvg-logo="https://image.tmdb.org/t/p/w600_and_h900_bestv2/pMRI5kZXb88yNV0Efkl0mAAEqzr.jpg" group-title="FR - DRAMA & ROMANCE",L'Effrontée - 1985
+http://flux.invalid/movie/u/p/1525222.mp4
+#EXTINF:-1 tvg-logo="https://image.tmdb.org/t/p/w600_and_h900_bestv2/9AqAUMwqTwANhtTRTOiiG3i0BPU.jpg" group-title="FR - DRAMA & ROMANCE",Breakfast Club - 1985
+http://flux.invalid/movie/u/p/1525170.mkv
 #EXTINF:-1 tvg-logo="https://image.tmdb.org/t/p/w600_and_h900_bestv2/1hksIYHtsHCG70nZKbnrYBPk600.jpg" group-title="FR - LATEST MOVIES",Derniers glaciers, l’Islande face au temps - 2026
 http://flux.invalid/movie/u/p/1524772.mp4
 #EXTINF:-1 tvg-logo="https://image.tmdb.org/t/p/w600_and_h900_bestv2/oE6m9muTA9MNRCz19tjkQP1VZMr.jpg" group-title="FR - LATEST MOVIES",George Michael : The Faith Tour - 2026 [VOSTFR]

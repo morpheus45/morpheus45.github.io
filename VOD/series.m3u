@@ -1,4 +1,8 @@
 #EXTM3U
+#EXTINF:-1 tvg-logo="https://image.tmdb.org/t/p/w600_and_h900_bestv2/rOMrte3tnmqLSVIDsIHHwzZMkF8.jpg" group-title="FR - LATEST SERIES",Mord i Mørket
+http://flux.invalid/player_api.php?username=u&password=p&action=get_series_info&series_id=58683
+#EXTINF:-1 tvg-logo="https://image.tmdb.org/t/p/w600_and_h900_bestv2/nlNF7zMaBfE00ZIOeQvtkRkZjpE.jpg" group-title="FR - DRAME",Un an plus tard
+http://flux.invalid/player_api.php?username=u&password=p&action=get_series_info&series_id=58682
 #EXTINF:-1 tvg-logo="https://image.tmdb.org/t/p/w600_and_h900_bestv2/8a1g0odNDCQpd99ODnNZ7G9UbIC.jpg" group-title="FR - NETFLIX",Mark Rober's SCHOOLED!
 http://flux.invalid/player_api.php?username=u&password=p&action=get_series_info&series_id=58680
 #EXTINF:-1 tvg-logo="https://image.tmdb.org/t/p/w600_and_h900_bestv2/cDjsbLykcQqBoup7AkXH0KE74hJ.jpg" group-title="FR - NETFLIX",The Twin
